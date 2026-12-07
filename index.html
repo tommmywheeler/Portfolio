@@ -345,7 +345,9 @@ const shiftOf=cx=>STAGGER&&!shape&&mod(cx,2)?0.5:0;
 const SLOTS=[];PROJECTS.forEach(p=>{p.slot=SLOTS.length;p.imgs.forEach(src=>SLOTS.push({src,p}))});
 const COLS=4,ROWS=Math.ceil(SLOTS.length/COLS),CLEAN=COLS*ROWS; // clean copies (no caption) sit after the captioned ones
 
-const gl=canvas.getContext('webgl2',{antialias:true,premultipliedAlpha:true,alpha:true});
+// phones: skip hardware multisampling (edges are already smoothed in the shader) and render at a lower, adaptive resolution
+const COARSE=matchMedia('(pointer:coarse)').matches;let DPR_CAP=COARSE?1.6:2;
+const gl=canvas.getContext('webgl2',{antialias:!COARSE,premultipliedAlpha:true,alpha:true,powerPreference:'high-performance'});
 if(!gl){stage.innerHTML='<p class="nogl">This browser does not support WebGL2.</p>'}
 
 // ---- textures: one atlas, captioned row block then clean row block ----
@@ -487,9 +489,9 @@ void main(){
   vec2 pad=vec2(px*1.5+0.003);
   vec2 k=vec2(px*1.4,0.0);
   vec2 taps[5]=vec2[5](vec2(0.0),k,-k,k.yx,-k.yx);
-  vec3 c=vec3(0.0);
-  for(int i=0;i<5;i++)c+=samp(uIdx,clamp(zu+taps[i],pad,1.0-pad),lod);
-  c/=5.0;
+  vec3 c;
+  if(lod<0.03)c=samp(uIdx,clamp(zu,pad,1.0-pad),lod);   // sharp tiles need one read, not five
+  else{c=vec3(0.0);for(int i=0;i<5;i++)c+=samp(uIdx,clamp(zu+taps[i],pad,1.0-pad),lod);c/=5.0;}
   if(other>0.001&&!v2){                            // colour split as tiles streak past
     vec2 off=vD*other*0.09;
     c.r=samp(uIdx,clamp(vUv+off,pad,1.0-pad),lod).r;
@@ -547,7 +549,7 @@ if(gl){
 // ---- layout ----
 let W,H,S,P,A,AX,AY,reach,dpr,R3=1000,FOC=1,K0=1,MPX=20,DOTPX=5;
 function size(){
-  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,DPR_CAP);
   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
   S=Math.round(Math.min(Math.max(Math.min(W,H)*0.229,87),182)*ZOOM); // centre tile stays the same size as MAG changes
   P=S*(1+GAP);
@@ -869,7 +871,14 @@ function loop(){
     if(Math.abs(nx-TL.x)+Math.abs(ny-TL.y)+Math.abs(np-TL.p)>1e-6||(TL.p>0.001&&Math.abs(TL.mx-TL.sx)+Math.abs(TL.my-TL.sy)>0.3)){TL.x=Math.abs(nx)<1e-5?0:nx;TL.y=Math.abs(ny)<1e-5?0:ny;TL.p=np<1e-4?0:np;dirty=true}
   }
   updatePortal();
-  if(view==='test'&&(dirty||flickStart)){dirty=false;render()}
+  if(view==='test'&&(dirty||flickStart)){
+    dirty=false;render();
+    // if a phone can't keep up while moving, drop the resolution a step (never below 1.1x)
+    if(COARSE){const dt=now-(loop.prev||now);loop.prev=now;
+      if(dt>0&&dt<100){loop.ema=(loop.ema||16)*0.92+dt*0.08;loop.n=(loop.n||0)+1;
+        if(loop.n>40&&loop.ema>21&&DPR_CAP>1.15){DPR_CAP=Math.max(1.1,DPR_CAP-0.25);loop.n=0;loop.ema=16;size()}}
+    }
+  }else loop.prev=0;
   requestAnimationFrame(loop);
 }
 
