@@ -78,6 +78,7 @@ button{font:inherit;color:inherit}
 </main>
 <button class="pill chrome ico" id="tests" aria-label="Back to tests"><svg class="arr" viewBox="0 0 18 18" aria-hidden="true"><path d="M16 9H2.5M8 3.5L2.5 9 8 14.5"/></svg></button>
 <button id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="about"><i></i><i></i></button>
+<button id="arcBtn" aria-label="Archive" aria-pressed="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.75 5.25h5.9l2 2h8.6v11.5H3.75Z"/></svg></button>
 
 <style>
 #menu{position:fixed;z-index:46;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center}
@@ -87,6 +88,21 @@ button{font:inherit;color:inherit}
 #menu i:first-child{transform:translateY(-4px)}#menu i:last-child{transform:translateY(4px)}
 #menu[aria-expanded=true] i:first-child{transform:rotate(45deg)}#menu[aria-expanded=true] i:last-child{transform:rotate(-45deg)}
 #menu:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#arcBtn{position:fixed;z-index:46;top:calc(max(12px,env(safe-area-inset-top)) + 56px);right:12px;width:44px;height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center;opacity:0;transform:translateY(-14px) scale(.85);pointer-events:none;transition:opacity .3s ease,transform .45s cubic-bezier(.2,.8,.2,1),background .25s}
+#arcBtn svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
+#menu[aria-expanded=true]~#arcBtn{opacity:1;transform:none;pointer-events:auto;transition-delay:.06s,.06s,0s}
+#arcBtn[aria-pressed=true]{background:rgba(255,255,255,.26)}
+#arcBtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[data-view=home] #arcBtn{display:none}
+#about .arc{display:none}
+#about[data-pane=archive] .ab:not(.arc){display:none}
+#about[data-pane=archive] .arc{display:block}
+#about .ab.swap>*{animation:paneIn .55s cubic-bezier(.2,.8,.2,1) both}
+#about .ab.swap>:nth-child(2){animation-delay:.05s}#about .ab.swap>:nth-child(n+3){animation-delay:.1s}
+@keyframes paneIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.arc-title{margin:0 0 4px!important}
+.arc-item a.go{color:var(--ink);text-decoration:none}
+.arc-item a.go:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 #about{position:fixed;inset:0;z-index:44;overflow-y:auto;background:var(--bg);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
 #about{scrollbar-width:none;-ms-overflow-style:none}
 #about::-webkit-scrollbar{display:none}
@@ -133,6 +149,17 @@ button{font:inherit;color:inherit}
     <hr>
     <div>
       <p class="ab-item"><span class="em"><a href="mailto:tommywheeler.x@gmail.com">tommywheeler.x@gmail.com</a><button class="copy" id="copyEmail" aria-label="Copy email address" title="Copy email"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 3.5v-.4A1.6 1.6 0 0 0 8.9 1.5H4.1A1.6 1.6 0 0 0 2.5 3.1v4.8a1.6 1.6 0 0 0 1.6 1.6h.4"/></svg><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="copied" aria-live="polite"></span></button></span></p>
+    </div>
+  </div>
+  <div class="ab arc" aria-label="Archive">
+    <div>
+      <p class="arc-title">Archive</p>
+      <p class="ab-item"><span>Tests, experiments and side projects.</span></p>
+    </div>
+    <hr>
+    <div class="arc-item">
+      <p class="ab-item">Globetrotter<span>Game</span></p>
+      <p>A map guessing game: drop in somewhere in the world, walk around, then plant your flag where you think you are. Five rounds, scored on distance.</p>
     </div>
   </div>
 </section>
@@ -984,7 +1011,18 @@ $('copyEmail').onclick=async()=>{
 };
 // ---- menu / about ----
 const aboutEl=$('about'),menuEl=$('menu');
+const arcBtn=$('arcBtn');
+function setPane(p){
+  if(aboutEl.dataset.pane===p)return;
+  aboutEl.dataset.pane=p;arcBtn.setAttribute('aria-pressed',p==='archive');
+  aboutEl.setAttribute('aria-label',p==='archive'?'Archive':'About');
+  aboutEl.scrollTop=0;
+  aboutEl.querySelectorAll('.ab').forEach(el=>{el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')});
+}
+arcBtn.onclick=()=>setPane(aboutEl.dataset.pane==='archive'?'about':'archive');
 function setAbout(open){
+  if(open){aboutEl.dataset.pane='about';arcBtn.setAttribute('aria-pressed','false');aboutEl.querySelectorAll('.ab').forEach(el=>el.classList.remove('swap'))}
+  arcBtn.tabIndex=open?0:-1;
   aboutEl.classList.toggle('open',open);aboutEl.setAttribute('aria-hidden',!open);
   menuEl.setAttribute('aria-expanded',open);menuEl.setAttribute('aria-label',open?'Close menu':'Open menu');
   if(open){aboutEl.scrollTop=0;logoEl.style.opacity='';}else fadeLogo();
