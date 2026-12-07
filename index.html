@@ -171,8 +171,8 @@ button{font:inherit;color:inherit}
 #cs .hero{transition:opacity .25s}
 #cs.swap .hero{opacity:0}
 /* light header images get a soft shade behind the top buttons; it fades in after the image lands */
-.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:min(240px,45%);z-index:1;pointer-events:none;background:linear-gradient(rgba(0,0,0,.3) 0%,rgba(0,0,0,.24) 20%,rgba(0,0,0,.15) 42%,rgba(0,0,0,.07) 65%,rgba(0,0,0,.02) 85%,rgba(0,0,0,0) 100%);opacity:0;transition:opacity .35s ease}
-#cs.lighttop.in .hero::before{opacity:1;transition:opacity 1.4s cubic-bezier(.25,.1,.25,1) .05s}
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:min(240px,45%);z-index:1;pointer-events:none;background:linear-gradient(rgba(0,0,0,.3) 0%,rgba(0,0,0,.24) 20%,rgba(0,0,0,.15) 42%,rgba(0,0,0,.07) 65%,rgba(0,0,0,.02) 85%,rgba(0,0,0,0) 100%);opacity:0}
+#cs[data-mode="2"].lighttop .hero::before{opacity:1}
 /* v2: full-bleed tall image */
 #cs[data-mode="2"] .cs-bar{position:fixed;left:0;right:0;background:none}
 #cs[data-mode="2"] .cs-in{max-width:none;padding:0 0 80px}
@@ -335,7 +335,7 @@ const FS=`#version 300 es
 precision highp float;
 in vec2 vUv; in float vR; in vec2 vD;
 uniform sampler2D uT; uniform float uIdx; uniform vec2 uGrid; uniform float uRad; uniform float uDim;
-uniform float uBlur; uniform float uT0; uniform float uOpen; uniform float uSel; uniform float uClean; uniform float uCleanOff; uniform vec2 uCrop; uniform float uMode; uniform float uKind; uniform float uWarp; uniform vec3 uDeep; uniform vec3 uRim; uniform float uGlow; uniform float uShape; uniform float uInset; uniform float uLine; uniform float uDots; uniform float uDotR; uniform vec4 uMarg; uniform vec4 uDN;
+uniform float uBlur; uniform float uT0; uniform float uOpen; uniform float uSel; uniform float uClean; uniform float uCleanOff; uniform vec2 uCrop; uniform float uMode; uniform float uKind; uniform float uWarp; uniform vec3 uDeep; uniform vec3 uRim; uniform float uGlow; uniform float uShape; uniform float uInset; uniform float uLine; uniform float uDots; uniform float uDotR; uniform vec4 uMarg; uniform vec4 uDN; uniform float uShade; uniform float uShadeH;
 out vec4 o;
 vec3 samp(float idx,vec2 uv,float lod){vec2 cell=vec2(mod(idx,uGrid.x),floor(idx/uGrid.x));return textureLod(uT,(cell+uv)/uGrid,lod).rgb;}
 void main(){
@@ -382,6 +382,7 @@ void main(){
   if(uClean>0.0)c=mix(c,samp(uIdx+uCleanOff,clamp(zu,0.002,0.998),0.0),uClean);
   c*=1.0-0.7*pow(vR,3.0);
   c*=uDim;
+  if(uShade>0.0){float t=clamp(fuv.y/uShadeH,0.0,1.0);c*=1.0-uShade*0.3*(1.0-t)*(1.0-t);}   // matches the header's top shade
   if(v2)c*=1.0-0.35*other;                   // receding tiles dim as they fall back
   o=vec4(c*al,al);
   if(uShape>0.5&&uKind<0.5){                  // white wireframe along the face edges
@@ -402,7 +403,7 @@ let prog,loc={},tex,vcount;
 if(gl){
   const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
   prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
-  ['uC','uS','uA','uAv','uRes','uM','uCurve','uOpen','uSel','uHero','uSelC','uT','uIdx','uGrid','uRad','uDim','uBlur','uT0','uClean','uCleanOff','uMode','uKind','uRect','uBend','uTilt','uWarp','uWinC','uCrop','uDeep','uRim','uGlow','uShape','uPitch','uR3','uCam','uF','uInset','uLine','uSpin','uFade','uDots','uDotR','uMarg','uDN'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
+  ['uC','uS','uA','uAv','uRes','uM','uCurve','uOpen','uSel','uHero','uSelC','uT','uIdx','uGrid','uRad','uDim','uBlur','uT0','uClean','uCleanOff','uMode','uKind','uRect','uBend','uTilt','uWarp','uWinC','uCrop','uDeep','uRim','uGlow','uShape','uPitch','uR3','uCam','uF','uInset','uLine','uSpin','uFade','uDots','uDotR','uMarg','uDN','uShade','uShadeH'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
   const D=24,v=[];
   for(let j=0;j<D;j++)for(let i=0;i<D;i++){
     const x0=i/D-.5,x1=(i+1)/D-.5,y0=j/D-.5,y1=(j+1)/D-.5;
@@ -511,7 +512,7 @@ function render(){
   {const vv=VARIANTS[variant];gl.uniform2f(loc.uFade,...(vv.fade||[0.22,0.48]));gl.uniform1f(loc.uBlur,vv.blur||BLUR)}
   gl.uniform1f(loc.uShape,shape);gl.uniform1f(loc.uPitch,P);gl.uniform1f(loc.uR3,R3);gl.uniform1f(loc.uCam,CAM*R3);gl.uniform1f(loc.uF,FOC);gl.uniform1f(loc.uInset,shape?INSET:1);gl.uniform1f(loc.uLine,LINE);gl.uniform1f(loc.uDots,DOTS);gl.uniform1f(loc.uDotR,DOT_R*dpr);
   gl.uniform2f(loc.uRes,W,H);gl.uniform1f(loc.uS,S);gl.uniform1f(loc.uA,A);gl.uniform2f(loc.uAv,AX,AY);
-  gl.uniform1f(loc.uOpen,mode===2&&sel?v2g():openV);gl.uniform1f(loc.uMode,mode);gl.uniform2f(loc.uCrop,1,1);gl.uniform1f(loc.uKind,0);
+  gl.uniform1f(loc.uOpen,mode===2&&sel?v2g():openV);gl.uniform1f(loc.uShade,0);gl.uniform1f(loc.uMode,mode);gl.uniform2f(loc.uCrop,1,1);gl.uniform1f(loc.uKind,0);
   const V=sel&&mode===2?v2State():null;
   gl.uniform1f(loc.uWarp,V?V.warp:1);gl.uniform1f(loc.uTilt,V?V.tilt:0);gl.uniform1f(loc.uSpin,V?V.spin:0);
   gl.uniform4f(loc.uHero,heroRect.x,heroRect.y,heroRect.w,heroRect.h);
@@ -556,9 +557,10 @@ function render(){
       if(shape)gl.uniform4f(loc.uMarg,...faceGeom(x,y).m);
       gl.uniform1f(loc.uKind,3);gl.uniform4f(loc.uRect,...V.shadow);gl.uniform1f(loc.uRad,0.2);gl.uniform1f(loc.uGlow,V.lift);
       if(!shape)gl.drawArrays(gl.TRIANGLES,0,vcount);  // shadow (Test 1 only)
+      {const src=PROJECTS[sel.p].imgs[sel.frame],g=v2g();gl.uniform1f(loc.uShade,lightCache[src]?smooth01(g):0);gl.uniform1f(loc.uShadeH,Math.min(240,heroRect.h*0.45)/heroRect.h)}
       gl.uniform1f(loc.uKind,2);gl.uniform4f(loc.uRect,...V.img);gl.uniform1f(loc.uRad,V.imgRad);gl.uniform2f(loc.uCrop,...V.crop);
       gl.drawArrays(gl.TRIANGLES,0,vcount);            // the image
-      gl.uniform1f(loc.uKind,0);gl.uniform2f(loc.uCrop,1,1);gl.uniform1f(loc.uInset,shape?INSET:1);
+      gl.uniform1f(loc.uKind,0);gl.uniform2f(loc.uCrop,1,1);gl.uniform1f(loc.uInset,shape?INSET:1);gl.uniform1f(loc.uShade,0);
     }else{
       gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,smooth01(openV/(sel.glide?0.45:0.12))));
       gl.uniform1f(loc.uRad,RADIUS+(heroRect.rad-RADIUS)*openV);
@@ -795,13 +797,13 @@ function setStory(open,instant){
 $('more').onclick=()=>setStory(!$('story').classList.contains('open'));
 // is the top of the header image light? (sampled small, once per image)
 const lightCache={};
-function checkLight(src){
-  if(src in lightCache){cs.classList.toggle('lighttop',lightCache[src]);return}
+function checkLight(src,quiet){
+  if(src in lightCache){if(!quiet)cs.classList.toggle('lighttop',lightCache[src]);return}
   const im=new Image();im.onload=()=>{
     try{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(im,0,0,24,24);
       const d=x.getImageData(0,0,24,7).data;let L=0;for(let i=0;i<d.length;i+=4)L+=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255;
       lightCache[src]=L/(d.length/4)>0.42}catch(e){lightCache[src]=false}
-    if(heroImg.getAttribute('src')===src)cs.classList.toggle('lighttop',lightCache[src]);
+    if(!quiet&&heroImg.getAttribute('src')===src)cs.classList.toggle('lighttop',lightCache[src]);
   };im.src=src;
 }
 function fill(p,frame){
@@ -939,6 +941,7 @@ function setAbout(open){
 }
 menuEl.onclick=()=>setAbout(!aboutEl.classList.contains('open'));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&aboutEl.classList.contains('open')){e.stopImmediatePropagation();setAbout(false)}},true);
+SLOTS.forEach(sl=>checkLight(sl.src,true));
 addEventListener('hashchange',route);
 addEventListener('resize',()=>{size();if(sel&&!anim){measureHero()}});
 size();route();requestAnimationFrame(loop);
