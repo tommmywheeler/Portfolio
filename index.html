@@ -222,7 +222,7 @@ const VS=`#version 300 es
 in vec2 a;
 uniform vec2 uC; uniform float uS; uniform float uA; uniform vec2 uAv; uniform vec2 uRes; uniform float uM; uniform float uCurve;
 uniform float uOpen; uniform float uSel; uniform vec4 uHero; uniform vec2 uSelC; uniform float uMode; uniform float uKind; uniform vec4 uRect; uniform float uBend; uniform float uTilt; uniform float uWarp; uniform vec2 uWinC;
-uniform float uShape; uniform float uPitch; uniform float uR3; uniform float uCam; uniform float uF; uniform float uSpin; uniform vec2 uFade;
+uniform float uShape; uniform float uPitch; uniform float uR3; uniform float uCam; uniform float uF; uniform float uSpin; uniform vec4 uMarg; uniform vec2 uFade;
 out vec2 vUv; out float vR; out vec2 vD;
 vec2 L(vec2 p){float r=length(p);if(r<1e-4)return p*uM;return p*(uA*tanh(uM*r/uA)/r);}
 // Test 2: flat grid point -> point on the globe (grid lines become great circles, so faces stay flat squares)
@@ -232,9 +232,11 @@ void main(){
   vec2 st=a+0.5;
   vec2 q;float r;
   if(uShape>0.5){
-    float hh=(uKind>3.5?uPitch:uKind>0.5?uS:uPitch)*0.5; // whole face for the grid and frame, just the image when lifted
+    float hh=uPitch*0.5;
     vec3 g00=G(uC+vec2(-hh,-hh)),g10=G(uC+vec2(hh,-hh)),g01=G(uC+vec2(-hh,hh)),g11=G(uC+vec2(hh,hh));
-    vec3 P3=mix(mix(g00,g10,st.x),mix(g01,g11,st.x),st.y);
+    // the lifted image starts as exactly the thumbnail the grid draws: the face minus its per-side gaps
+    vec2 fs=uKind>0.5?mix(uMarg.xz,vec2(1.0)-uMarg.yw,st):st;
+    vec3 P3=mix(mix(g00,g10,fs.x),mix(g01,g11,fs.x),fs.y);
     q=PR(P3);
     float ang=acos(clamp(normalize(P3).z,-1.0,1.0))/1.5708;
     r=clamp((ang-uFade.x)/uFade.y,0.0,1.0);   // where the fade toward the edges begins, and how quickly
@@ -425,6 +427,12 @@ const cellPos=(cx,cy)=>[cx*P+ox,cy*P+shiftOf(cx)*P+oy];
 // on-screen bounds of a cell
 function rectOf(cx,cy){
   const [x,y]=cellPos(cx,cy);let l=1e9,t=1e9,r=-1e9,b=-1e9;
+  if(shape){
+    const m=faceGeom(x,y).m,u0=-.5+m[0],u1=.5-m[1],v0=-.5+m[2],v1=.5-m[3];
+    for(let i=0;i<=4;i++){const f=i/4;for(const [u,v] of [[u0+(u1-u0)*f,v0],[u0+(u1-u0)*f,v1],[u0,v0+(v1-v0)*f],[u1,v0+(v1-v0)*f]]){
+      const q=lens(x+u*P,y+v*P);l=Math.min(l,q[0]);r=Math.max(r,q[0]);t=Math.min(t,q[1]);b=Math.max(b,q[1])}}
+    return{left:l+W/2,top:t+H/2,width:r-l,height:b-t};
+  }
   for(let i=0;i<=4;i++)for(const [u,v] of [[i/4-.5,-.5],[i/4-.5,.5],[-.5,i/4-.5],[.5,i/4-.5]]){
     const q=vert(x,y,u,v);l=Math.min(l,q[0]);r=Math.max(r,q[0]);t=Math.min(t,q[1]);b=Math.max(b,q[1]);
   }
@@ -498,6 +506,7 @@ function render(){
     if(V){
       gl.uniform1f(loc.uBend,V.bend);gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,Math.min(1,openV*3)));
       gl.uniform1f(loc.uInset,1);
+      if(shape)gl.uniform4f(loc.uMarg,...faceGeom(x,y).m);
       gl.uniform1f(loc.uKind,3);gl.uniform4f(loc.uRect,...V.shadow);gl.uniform1f(loc.uRad,0.2);gl.uniform1f(loc.uGlow,V.lift);
       if(!shape)gl.drawArrays(gl.TRIANGLES,0,vcount);  // shadow (Test 1 only)
       gl.uniform1f(loc.uKind,2);gl.uniform4f(loc.uRect,...V.img);gl.uniform1f(loc.uRad,V.imgRad);gl.uniform2f(loc.uCrop,...V.crop);
