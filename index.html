@@ -173,6 +173,7 @@ const CAM=2.2;        // camera distance in globe radii. Lower = stronger perspe
 const INSET=0.88;     // thumbnail size inside its face (used for the lift)
 const MARGIN=0.041;   // Test 2: gap around each thumbnail, as a share of the centre face (same pixels on every face)
 const FACE_W=0.8;     // centre face width as a fraction of the screen's short side
+const DESK_ZOOM=0.82; // desktop (wide screens) shows the globe a little further away
 const LINE=0.5;       // wireframe brightness
 const DOTS=108;       // dots along the centre face's edge (other edges keep the same spacing)
 const DOT_R=0.65;     // dot radius (px)
@@ -390,10 +391,11 @@ function size(){
   if(shape){
     // Test 2: work in globe units; pick the focal length so the centre face is FACE_W of the short side
     P=FACE*R3;S=P*INSET;
-    FOC=1;const w0=PR3(G3(P/2,0))[0]-PR3(G3(-P/2,0))[0];FOC=FACE_W*Math.min(W,H)/w0;
+    const fw=FACE_W*Math.min(W,H)*(W>=900&&W>H?DESK_ZOOM:1);
+    FOC=1;const w0=PR3(G3(P/2,0))[0]-PR3(G3(-P/2,0))[0];FOC=fw/w0;
     K0=PR3(G3(1,0))[0];
-    MPX=MARGIN*FACE_W*Math.min(W,H);   // the centre face's gap, in pixels, used on every face
-    DOTPX=FACE_W*Math.min(W,H)/DOTS;   // the centre face's dot spacing, in pixels, used on every edge
+    MPX=MARGIN*fw;   // the centre face's gap, in pixels, used on every face
+    DOTPX=fw/DOTS;   // the centre face's dot spacing, in pixels, used on every edge
     reach=1.45*R3*1.42+P;
   }
   dirty=true;
