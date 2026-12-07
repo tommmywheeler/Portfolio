@@ -63,9 +63,8 @@ button{font:inherit;color:inherit}
 #logo{z-index:47;transition:opacity .15s;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(96px,26vw,150px);margin-top:6px;display:block;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 1px 10px rgba(0,0,0,.5))}
 #logo img{display:block;width:100%;height:auto}
 #logo:focus-visible{outline:2px solid var(--ink);outline-offset:6px;border-radius:6px}
-#tests{top:max(12px,env(safe-area-inset-top));left:12px;margin-top:2px}
 /* one shared glass style for every floating button */
-#tests,#cs .pill,#menu{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#cs .pill,#menu{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #hint{left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;padding:10px 18px;border-radius:999px;background:rgba(30,30,30,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:14px;pointer-events:none}
 #portal{position:fixed;inset:0;background:var(--deep,#000);clip-path:circle(0 at 50% 50%);visibility:hidden}
 #cap{position:fixed;left:0;top:0;z-index:4;pointer-events:none;color:#fff;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:-.01em;opacity:0;text-shadow:0 1px 14px rgba(0,0,0,.4);will-change:transform,opacity}
@@ -76,9 +75,8 @@ button{font:inherit;color:inherit}
 <main id="stage" aria-label="Projects. Drag to explore, tap a project to open it.">
   <canvas id="gl"></canvas>
 </main>
-<button class="pill chrome ico" id="tests" aria-label="Back to tests"><svg class="arr" viewBox="0 0 18 18" aria-hidden="true"><path d="M16 9H2.5M8 3.5L2.5 9 8 14.5"/></svg></button>
 <button id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="about"><i></i><i></i></button>
-<button id="arcBtn" aria-label="Archive" aria-pressed="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.75 5.25h5.9l2 2h8.6v11.5H3.75Z"/></svg><span class="tip" aria-hidden="true">Archive</span></button>
+<button id="arcBtn" aria-label="Archive" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.75 5.25h5.9l2 2h8.6v11.5H3.75Z"/></svg><span class="tip" aria-hidden="true">Archive</span></button>
 
 <style>
 #menu{position:fixed;z-index:46;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center}
@@ -88,10 +86,10 @@ button{font:inherit;color:inherit}
 #menu i:first-child{transform:translateY(-4px)}#menu i:last-child{transform:translateY(4px)}
 #menu[aria-expanded=true] i:first-child{transform:rotate(45deg)}#menu[aria-expanded=true] i:last-child{transform:rotate(-45deg)}
 #menu:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-#arcBtn{position:fixed;z-index:46;top:calc(max(12px,env(safe-area-inset-top)) + 56px);right:12px;width:44px;height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center;opacity:0;transform:translateY(-14px) scale(.85);pointer-events:none;transition:opacity .3s ease,transform .45s cubic-bezier(.2,.8,.2,1),background .25s}
+#arcBtn{position:fixed;z-index:46;top:max(12px,env(safe-area-inset-top));left:12px;margin-top:2px;width:44px;height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center;transition:opacity .4s ease,background .25s}
 #arcBtn svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
-#menu[aria-expanded=true]~#arcBtn{opacity:1;transform:none;pointer-events:auto;transition-delay:.06s,.06s,0s}
-#arcBtn .tip{position:absolute;right:calc(100% + 10px);top:50%;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);font-size:14px;line-height:1;white-space:nowrap;opacity:0;transform:translate(8px,-50%);transition:opacity .4s ease,transform .5s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+#arcBtn.away{opacity:0;pointer-events:none}
+#arcBtn .tip{position:absolute;left:calc(100% + 10px);top:50%;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);font-size:14px;line-height:1;white-space:nowrap;opacity:0;transform:translate(-8px,-50%);transition:opacity .4s ease,transform .5s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 #arcBtn.nudge .tip{opacity:1;transform:translate(0,-50%)}
 #arcBtn::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 0 rgba(242,240,236,.45);opacity:0;pointer-events:none}
 #arcBtn.nudge::after{animation:arcPulse 1.8s ease-out 3}
@@ -925,7 +923,9 @@ function fadeLogo(){
 }
 cs.addEventListener('scroll',fadeLogo,{passive:true});
 addEventListener('resize',fadeLogo);
-function chrome(on){if(on)logoEl.style.opacity='';$('tests').classList.toggle('away',!on);if(!on)hint.classList.add('away')}
+function chrome(on){if(on)logoEl.style.opacity='';csUp=!on;syncArc();if(!on)hint.classList.add('away')}
+let csUp=false;var arcReady;
+function syncArc(){if(!arcReady)return;arcBtn.classList.toggle('away',csUp&&!aboutEl.classList.contains('open'));syncNudge()}
 
 function openProject(cx,cy){
   if(busy())return;
@@ -999,16 +999,15 @@ function showTest(v){
   if(view==='test'&&v===variant)return;
   if(v!==variant){ox=oy=vx=vy=0;lastFocus=null}
   variant=v;mode=VARIANTS[v].mode;shape=VARIANTS[v].shape;size();
-  view='test';document.body.dataset.view='test';dirty=true;
+  view='test';document.body.dataset.view='test';dirty=true;syncArc();
   canvas.classList.remove('intro');void canvas.offsetWidth;canvas.classList.add('intro');
 }
 function showHome(){
   setAbout&&aboutEl&&setAbout(false);
-  view='home';document.body.dataset.view='home';
+  view='home';document.body.dataset.view='home';syncArc();
   if(sel){cs.classList.remove('in','vis');cs.hidden=true;sel=null;openV=0;closing=false;anim=null;chrome(true)}
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.go});
-$('tests').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);showHome()};
 function route(){
   const h=location.hash.slice(1);
   const pm=/^(?:v([1-4])-)?project-(\d+)$/.exec(h);
@@ -1041,7 +1040,7 @@ $('copyEmail').onclick=async()=>{
 };
 // ---- menu / about ----
 const aboutEl=$('about'),menuEl=$('menu');
-const arcBtn=$('arcBtn');
+const arcBtn=$('arcBtn');var arcReady=true;
 // ---- archive: Globetrotter slideshow (images hold, videos play through) ----
 const gt={el:$('gtMedia'),i:0,t:0,run:false};
 gt.items=[...gt.el.children];
@@ -1062,7 +1061,8 @@ const syncGt=()=>gtRun(aboutEl.classList.contains('open')&&aboutEl.dataset.pane=
 let nudgeT=0,arcSeen=false;
 function syncNudge(){
   clearTimeout(nudgeT);arcBtn.classList.remove('nudge');
-  if(!arcSeen&&aboutEl.classList.contains('open')&&aboutEl.dataset.pane!=='archive')
+  const open=aboutEl.classList.contains('open');
+  if(!arcSeen&&view==='test'&&(open?aboutEl.dataset.pane!=='archive':!csUp))
     nudgeT=setTimeout(()=>arcBtn.classList.add('nudge'),10000);
 }
 
@@ -1074,12 +1074,18 @@ function setPane(p){
   aboutEl.scrollTop=0;
   aboutEl.querySelectorAll('.ab').forEach(el=>{el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')});
 }
-arcBtn.onclick=()=>{setPane(aboutEl.dataset.pane==='archive'?'about':'archive');if(aboutEl.dataset.pane==='archive')arcSeen=true;syncGt();syncNudge()};
-function setAbout(open){
-  if(open){aboutEl.dataset.pane='about';arcBtn.setAttribute('aria-pressed','false');aboutEl.querySelectorAll('.ab').forEach(el=>el.classList.remove('swap'))}
-  arcBtn.tabIndex=open?0:-1;
-  aboutEl.classList.toggle('open',open);aboutEl.setAttribute('aria-hidden',!open);
+arcBtn.onclick=()=>{
+  if(!aboutEl.classList.contains('open'))setAbout(true,'archive');
+  else if(aboutEl.dataset.pane==='archive')setAbout(false);
+  else setPane('archive');
+  if(aboutEl.classList.contains('open')&&aboutEl.dataset.pane==='archive')arcSeen=true;
   syncGt();syncNudge();
+};
+function setAbout(open,pane){
+  if(open){pane=pane||'about';aboutEl.dataset.pane=pane;arcBtn.setAttribute('aria-pressed',pane==='archive');aboutEl.setAttribute('aria-label',pane==='archive'?'Archive':'About');aboutEl.querySelectorAll('.ab').forEach(el=>el.classList.remove('swap'))}
+  else arcBtn.setAttribute('aria-pressed','false');
+  aboutEl.classList.toggle('open',open);aboutEl.setAttribute('aria-hidden',!open);
+  syncGt();syncArc();
   menuEl.setAttribute('aria-expanded',open);menuEl.setAttribute('aria-label',open?'Close menu':'Open menu');
   if(open){aboutEl.scrollTop=0;logoEl.style.opacity='';}else fadeLogo();
 }
