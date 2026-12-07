@@ -101,6 +101,15 @@ button{font:inherit;color:inherit}
 .ab-contact{line-height:1.9}
 .ab-contact a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:rgba(242,240,236,.35);transition:text-decoration-color .3s}
 .ab-contact a:hover{text-decoration-color:currentColor}
+.em{display:inline-flex;align-items:center;gap:6px}
+.copy{position:relative;width:32px;height:32px;margin:-6px 0;border:0;border-radius:999px;background:none;color:var(--mute);cursor:pointer;display:inline-grid;place-items:center;transition:background .2s,color .2s}
+.copy:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.copy:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.copy svg{grid-area:1/1;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;transition:opacity .2s,transform .3s cubic-bezier(.2,.8,.2,1)}
+.copy .tick{opacity:0;transform:scale(.6)}
+.copy.done svg:first-child{opacity:0;transform:scale(.6)}
+.copy.done .tick{opacity:1;transform:none;color:var(--ink)}
+.copied{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 <section id="about" aria-label="About" aria-hidden="true">
   <div class="ab">
@@ -120,7 +129,7 @@ button{font:inherit;color:inherit}
     <hr>
     <div>
       <p class="ab-role"><span>Contact</span></p>
-      <p class="ab-contact"><a href="mailto:tommywheeler.x@gmail.com">tommywheeler.x@gmail.com</a><br><a href="tel:+447792044634">07792 044634</a></p>
+      <p class="ab-contact"><span class="em"><a href="mailto:tommywheeler.x@gmail.com">tommywheeler.x@gmail.com</a><button class="copy" id="copyEmail" aria-label="Copy email address" title="Copy email"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 3.5v-.4A1.6 1.6 0 0 0 8.9 1.5H4.1A1.6 1.6 0 0 0 2.5 3.1v4.8a1.6 1.6 0 0 0 1.6 1.6h.4"/></svg><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="copied" aria-live="polite"></span></button></span><br><a href="tel:+447792044634">07792 044634</a></p>
     </div>
   </div>
 </section>
@@ -954,6 +963,16 @@ function route(){
   if(tv){if(sel&&tv===variant){closeProject();return}if(sel)showHome();showTest(tv);return}
   showHome();
 }
+// ---- copy email ----
+$('copyEmail').onclick=async()=>{
+  const b=$('copyEmail'),t='tommywheeler.x@gmail.com';let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){
+    try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove()}catch(_){}
+  }
+  if(!ok)return;
+  b.classList.add('done');b.querySelector('.copied').textContent='Email copied';
+  clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('done');b.querySelector('.copied').textContent=''},1600);
+};
 // ---- menu / about ----
 const aboutEl=$('about'),menuEl=$('menu');
 function setAbout(open){
