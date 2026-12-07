@@ -122,7 +122,7 @@ button{font:inherit;color:inherit}
 #cs[hidden]{display:none}
 #cs.vis{visibility:visible;pointer-events:auto;background:var(--deep)}
 .cs-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:max(14px,env(safe-area-inset-top)) 16px 14px;background:linear-gradient(var(--deep) 60%,transparent)}
-#cs .pill{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#cs .pill{background:rgba(30,30,30,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .cs-in{max-width:880px;margin:0 auto;padding:0 16px 80px}
 .hero{position:relative;width:min(100%,72vh);aspect-ratio:1;margin:0 auto;border-radius:22px;overflow:hidden;background:#1c1c1c}
 .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -482,7 +482,8 @@ function rectOf(cx,cy){
 }
 
 // ---- state ----
-let view='home',mode=1,shape=0,variant=1;
+let view='home',mode=1,shape=0,variant=1,kbNav=false;
+addEventListener('keydown',()=>kbNav=true,true);addEventListener('pointerdown',()=>kbNav=false,true);
 const VARIANTS={1:{hash:'test-1-v1',mode:1,shape:0},2:{hash:'test-1-v2',mode:2,shape:0},3:{hash:'test-2-v1',mode:2,shape:1,fade:[0.22,0.48]},4:{hash:'test-2-v2',mode:2,shape:1,fade:[0.07,0.42],blur:3.6}};
 let ox=0,oy=0,vx=0,vy=0,tween=null,pressed=null,flickStart=0,lastFocus=null;
 let snapping=false,wheelT=0,capW=0,capShow=0,capName='';
@@ -841,7 +842,7 @@ function openProject(cx,cy){
   animate(1,mode===2?OPEN2_MS:OPEN_MS,()=>{
     cs.classList.add('vis');fadeLogo();            // the page's image takes over exactly where the tile landed
     requestAnimationFrame(()=>cs.classList.add('in'));
-    $('close').focus({preventScroll:true});
+    if(kbNav)$('close').focus({preventScroll:true});   // only after keyboard use, so taps don't leave a focus ring
   });
 }
 // a page opened straight from a link: no tile to fly from, so fade it in
