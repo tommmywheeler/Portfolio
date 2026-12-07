@@ -247,6 +247,13 @@ button{font:inherit;color:inherit}
 .story section:first-child{padding-top:0}
 .story .label{display:block;color:var(--mute);font-size:14px;margin-bottom:calc(var(--gap)*.5)}
 .story h2{font-size:clamp(28px,6vw,40px);line-height:1.08;font-weight:300;letter-spacing:-.02em;margin:0 0 var(--gap);text-wrap:balance}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:calc(var(--gap)*2)}
+.gallery>*{position:relative;display:block;width:100%;aspect-ratio:1;object-fit:cover;overflow:hidden;background:linear-gradient(var(--a,160deg),var(--c1),var(--c2))}
+.gallery>.r43{grid-column:1/-1;aspect-ratio:4/3}
+.gallery>.r11{grid-column:1/-1}
+.gallery>div::after{content:attr(data-r);position:absolute;left:12px;bottom:10px;font-size:13px;color:rgba(255,255,255,.75)}
+#cs[data-mode="2"] .gallery{margin-left:-16px;margin-right:-16px}
+@media (min-width:912px){#cs[data-mode="2"] .gallery{margin-left:0;margin-right:0}}
 .story figure{margin:calc(var(--gap)*2) 0 0}
 .story figure>*{display:block;width:100%;aspect-ratio:4/3;border-radius:14px;object-fit:cover}
 .story figure div{background:linear-gradient(160deg,var(--c1),var(--c2));opacity:.8}
@@ -291,6 +298,7 @@ button{font:inherit;color:inherit}
       <p id="intro2"></p>
       <div class="story" id="story"><div class="story-in" id="story-in"></div></div>
       <button class="more" id="more" aria-expanded="false" aria-controls="story"><span>Read more</span><i aria-hidden="true">↓</i></button>
+      <div class="gallery" id="gallery"></div>
     </div>
   </div>
 </article>
@@ -955,6 +963,13 @@ function fill(p,frame){
     if(sec.img){const src=extra[k++];fig++;
       f=`<figure class="${fig%3===1?'wide':''}">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:'<div></div>'}<figcaption>${n(sec.img)}</figcaption></figure>`}
     return `<section><span class="label">${n(sec.l)}</span><h2>${n(sec.h)}</h2>${sec.p.map(t=>`<p>${n(t)}</p>`).join('')}${f}</section>`;
+  }).join('');
+  // mockup gallery: 4:3, pairs of squares and full-width squares; the project's photos first, then placeholders
+  const LAY=['r43','sq','sq','r11','r43','sq','sq','r43','sq','sq'],RL={r43:'4:3',r11:'1:1',sq:'1:1'};
+  let gi=0;
+  $('gallery').innerHTML=LAY.map((c,i)=>{
+    const src=d.imgs[gi];if(src){gi++;return `<img class="${c}" src="${esc(src)}" alt="" loading="lazy">`}
+    return `<div class="${c}" data-r="${RL[c]}" style="--a:${[160,200,135,225,180][i%5]}deg;opacity:${[.9,.75,.85,.7,.8][i%5]}"></div>`;
   }).join('');
   setStory(false,true);
 }
