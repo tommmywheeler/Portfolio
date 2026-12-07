@@ -61,7 +61,7 @@ button{font:inherit;color:inherit}
 #tests{top:max(12px,env(safe-area-inset-top));left:12px;background:rgba(30,30,30,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 #hint{left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;padding:10px 18px;border-radius:999px;background:rgba(30,30,30,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:14px;pointer-events:none}
 #portal{position:fixed;inset:0;background:var(--deep,#000);clip-path:circle(0 at 50% 50%);visibility:hidden}
-#cap{position:fixed;left:0;top:0;z-index:4;pointer-events:none;color:#fff;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:-.01em;opacity:0;text-shadow:0 1px 14px rgba(0,0,0,.35);will-change:transform,opacity}
+#cap{position:fixed;left:0;top:0;z-index:4;pointer-events:none;color:#fff;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:-.01em;opacity:0;text-shadow:0 1px 14px rgba(0,0,0,.4);will-change:transform,opacity}
 [data-view=home] #cap{display:none}
 .nogl{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
 </style>
@@ -208,10 +208,10 @@ function drawAtlas(){
     if(sl.ok)x.drawImage(sl.img,ox,oy,T,T);
     else{const g=x.createLinearGradient(ox,oy,ox+T,oy+T);g.addColorStop(0,d.c1);g.addColorStop(1,d.c2);x.fillStyle=g;x.fillRect(ox,oy,T,T)}
     if(clean)return;
-    const sh=x.createLinearGradient(0,oy+T*.72,0,oy+T);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.45)');
-    x.fillStyle=sh;x.fillRect(ox,oy+T*.72,T,T*.28);
+    x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=28;x.shadowOffsetY=2;
     x.fillStyle='#fff';x.textBaseline='alphabetic';x.textAlign='left';x.globalAlpha=1;
     x.font='600 46px "Inter", system-ui, sans-serif';x.fillText(d.name,ox+44,oy+T-50);
+    x.restore();
     x.globalAlpha=1;x.textAlign='left';
   });
   return c;
@@ -627,13 +627,16 @@ function nearestCell(){
 }
 // v2: the tile lifts toward you and becomes the page image while the grid falls back
 // v2 lift progress. On open it starts a beat after the glide so the two overlap; on close it runs the whole way.
-function v2g(){return sel&&sel.opening?Math.max(0,Math.min(1,(openV-0.12)/0.88)):openV}
+function v2g(){
+  if(!(sel&&sel.opening&&sel.glide))return openV;           // already centred, or closing: lift right away
+  return smooth01((openV-0.12)/0.88);                        // off-centre: start a beat after the glide, easing in
+}
 function v2State(){
   const g=v2g(),c=cellPos(sel.cx,sel.cy),l=lens(c[0],c[1]),r0=rectOf(sel.cx,sel.cy);
   const s0w=r0.width,s0h=r0.height;   // the tile as it looks right now, mid-glide
   const img=[l[0]+(heroRect.x-l[0])*g,l[1]+(heroRect.y-l[1])*g,s0w*Math.pow(heroRect.w/s0w,g),s0h*Math.pow(heroRect.h/s0h,g)];
   const lift=Math.sin(Math.PI*g);
-  const asp=img[2]/img[3],b=Math.min(1,g/0.6);
+  const asp=Math.pow(heroRect.w/heroRect.h,g),b=Math.min(1,g/0.6);
   return{spin:shape?0.3*g:0,img,shadow:[img[0],img[1]+img[3]*0.06*lift,img[2]*1.04,img[3]*1.04],lift,
     warp:1-0.42*g,tilt:0.24*g,crop:asp<1?[asp,1]:[1,1/asp],bend:b*b*(3-2*b),imgRad:shape?0:RADIUS*(1-g)};
 }
@@ -653,7 +656,8 @@ const smooth01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 const easeInOut=t=>t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2;
 const easeSmooth=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;   // v2: gentler in-out
 function animate(to,dur,done){anim={from:openV,to,t0:performance.now(),dur,done}}
-function loop(now){
+function loop(){
+  const now=performance.now();   // one clock for everything (rAF's timestamp can be earlier than a tap's)
   if(anim){
     const k=Math.min(1,(now-anim.t0)/anim.dur);
     openV=anim.from+(anim.to-anim.from)*(mode===2?easeSmooth:easeInOut)(k);dirty=true;
@@ -784,8 +788,9 @@ function openProject(cx,cy){
   const p=projectAt(cx,cy),pr=PROJECTS[p];
   const fx=Math.round(-ox/P),fy=Math.round((-oy-shiftOf(fx)*P)/P);
   const frame=pr.flick&&flickStart&&cx===fx&&cy===fy?Math.floor((performance.now()-flickStart)/FLICK_MS)%pr.imgs.length:0;
-  sel={cx,cy,p,frame,opening:true,clean0:cx===fx&&cy===fy?capW:0,f0:cx===fx&&cy===fy?null:[fx,fy],cap0:capW};
-  if(mode===2){const t=cellPos(cx,cy);sel.pan=[ox,oy,ox-t[0],oy-t[1]]}
+  sel={cx,cy,p,frame,opening:true,clean0:0,f0:cx===fx&&cy===fy?null:[fx,fy],cap0:capW};
+  if(cx===fx&&cy===fy){capShow=0;capEl.style.opacity=0}
+  if(mode===2){const t=cellPos(cx,cy);sel.pan=[ox,oy,ox-t[0],oy-t[1]];sel.glide=Math.hypot(t[0],t[1])>P*0.05}
   fill(p,frame);
   cs.hidden=false;cs.scrollTop=0;
   measureHero();
