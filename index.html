@@ -233,7 +233,7 @@ button{font:inherit;color:inherit}
 .imgs>:first-child{grid-column:1/-1;aspect-ratio:16/9}
 .note{font-size:13px;color:var(--mute);margin-top:40px}
 /* expandable story: the next section peeks through and fades out until opened */
-.story{position:relative;height:150px;overflow:hidden;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.story{position:relative;height:0;margin-top:8px;overflow:hidden;transition:height .9s cubic-bezier(.2,.8,.2,1)}
 #cs .cs-body>.story,#cs.in .cs-body>.story{transition:opacity .6s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1),filter .6s ease,height .9s cubic-bezier(.2,.8,.2,1);transition-delay:.24s,.24s,.24s,0s}
 .story::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,0) 0%,var(--deep) 92%);pointer-events:none;transition:opacity .6s ease}
 .story.open::after{opacity:0}
@@ -296,8 +296,8 @@ button{font:inherit;color:inherit}
       <ul class="tags" id="cs-tags" aria-label="Disciplines"></ul>
       <p class="lead" id="intro1"></p>
       <p id="intro2"></p>
-      <div class="story" id="story"><div class="story-in" id="story-in"></div></div>
       <button class="more" id="more" aria-expanded="false" aria-controls="story"><span>Read more</span><i aria-hidden="true">↓</i></button>
+      <div class="story" id="story"><div class="story-in" id="story-in"></div></div>
       <div class="gallery" id="gallery"></div>
     </div>
   </div>
@@ -923,7 +923,7 @@ const STORY=[
     "The work also left the in-house team in a stronger place: a shared language for talking about the brand, tools that make good work the easy option, and a clear process for whatever comes next. These closing lines will be replaced with the project's real results."]}
 ];
 const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PEEK=150;
+const PEEK=0;
 function setStory(open,instant){
   const st=$('story'),b=$('more');
   b.setAttribute('aria-expanded',open);b.querySelector('span').textContent=open?'Show less':'Read more';
@@ -962,7 +962,7 @@ function fill(p,frame){
     let f='';
     if(sec.img){const src=extra[k++];fig++;
       f=`<figure class="${fig%3===1?'wide':''}">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:'<div></div>'}<figcaption>${n(sec.img)}</figcaption></figure>`}
-    return `<section><span class="label">${n(sec.l)}</span><h2>${n(sec.h)}</h2>${sec.p.map(t=>`<p>${n(t)}</p>`).join('')}${f}</section>`;
+    return `<section><h2>${n(sec.h)}</h2>${sec.p.map(t=>`<p>${n(t)}</p>`).join('')}</section>`;
   }).join('');
   // mockup gallery: 4:3, pairs of squares and full-width squares; the project's photos first, then placeholders
   const LAY=['r43','sq','sq','r11','r43','sq','sq','r43','sq','sq'],RL={r43:'4:3',r11:'1:1',sq:'1:1'};
