@@ -103,6 +103,12 @@ button{font:inherit;color:inherit}
 .arc-media{position:relative;width:100%;max-width:440px;aspect-ratio:1;margin:0 0 16px;background:#000;overflow:hidden}
 .arc-media>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s ease}
 .arc-media>.on{opacity:1}
+@media (min-width:720px){
+  .arc-item{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"t m" "d m";grid-template-rows:auto 1fr;column-gap:40px;align-items:start}
+  .arc-item>.arc-media{grid-area:m;max-width:none;margin:0}
+  .arc-item>.ab-item{grid-area:t}
+  .arc-item>p:not(.ab-item){grid-area:d}
+}
 .arc-title{margin:0 0 4px!important}
 .arc-item a.go{color:var(--ink);text-decoration:none}
 .arc-item a.go:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
