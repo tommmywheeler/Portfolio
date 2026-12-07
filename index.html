@@ -166,9 +166,11 @@ button{font:inherit;color:inherit}
 #cs[data-mode="2"] .story figure>*{border-radius:0}
 #cs[data-mode="2"] .story figcaption{padding:0 16px}
 /* page content rises in after the image lands, and drops away before it flies back */
-.cs-bar,.cs-body>*{opacity:0;transform:translateY(28px) scale(.96);filter:blur(8px);transition:opacity .22s ease,transform .22s ease,filter .22s ease}
-#cs.in .cs-bar,#cs.in .cs-body>*{opacity:1;transform:none;filter:none;transition:opacity .6s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1),filter .6s ease}
-#cs.in .cs-bar{transform:none;transition-delay:.05s}
+.cs-body>*{opacity:0;transform:translateY(28px) scale(.96);filter:blur(8px);transition:opacity .22s ease,transform .22s ease,filter .22s ease}
+#cs.in .cs-body>*{opacity:1;transform:none;filter:none;transition:opacity .6s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1),filter .6s ease}
+/* Back fades on its own (no slide or blur on its container), so its frosted glass stays live the whole time */
+#close{opacity:0;transition:opacity .25s ease}
+#cs.in #close{opacity:1;transition:opacity .5s ease .05s}
 #cs.in .cs-body>:nth-child(1){transition-delay:.04s}
 #cs.in .cs-body>:nth-child(2){transition-delay:.09s}
 #cs.in .cs-body>:nth-child(3){transition-delay:.14s}
