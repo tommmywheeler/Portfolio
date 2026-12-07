@@ -122,6 +122,10 @@ button{font:inherit;color:inherit}
 #cs{position:fixed;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch;visibility:hidden;pointer-events:none}
 #cs[hidden]{display:none}
 #cs.vis{visibility:visible;pointer-events:auto;background:var(--deep)}
+/* hand-off between the animated image and the page's own image: crossfade over the canvas, no flash */
+#cs.handoff{background:transparent}
+#cs .hero{transition:opacity .28s ease}
+#cs.heroHidden .hero{opacity:0}
 .cs-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:max(14px,env(safe-area-inset-top)) 16px 14px;background:linear-gradient(var(--deep) 60%,transparent)}
 #cs .pill{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .cs-in{max-width:880px;margin:0 auto;padding:0 16px 80px}
@@ -857,8 +861,13 @@ function openProject(cx,cy){
   chrome(false);
   pushed=true;location.hash='v'+variant+'-project-'+(p+1);
   animate(1,mode===2?OPEN2_MS:OPEN_MS,()=>{
-    cs.classList.add('vis');fadeLogo();            // the page's image takes over exactly where the tile landed
+    cs.classList.add('vis','handoff','heroHidden');fadeLogo();   // page appears see-through, its image hidden
     requestAnimationFrame(()=>cs.classList.add('in'));
+    const show=()=>requestAnimationFrame(()=>{
+      cs.classList.remove('heroHidden');                          // page image fades in exactly over the animated one
+      setTimeout(()=>{if(sel&&!closing)cs.classList.remove('handoff')},300);
+    });
+    (heroImg.decode?heroImg.decode():Promise.resolve()).then(show,show);
     if(kbNav)$('close').focus({preventScroll:true});   // only after keyboard use, so taps don't leave a focus ring
   });
 }
@@ -888,11 +897,12 @@ function closeProject(){
     sel.clean0=1;   // it lands as the centred tile, which shows no baked caption or shading
     measureHero();
     cs.classList.remove('in');
+    openV=1;render();                              // the animated image sits ready under the page image
+    cs.classList.add('handoff','heroHidden');      // page goes see-through and its image fades out over it
     setTimeout(()=>{
-      openV=1;render();                            // the tile is already sitting under the page image
-      cs.classList.remove('vis');cs.hidden=true;
+      cs.classList.remove('vis','handoff','heroHidden');cs.hidden=true;
       animate(0,mode===2?CLOSE2_MS:CLOSE_MS,()=>{sel=null;closing=false;chrome(true);dirty=true});
-    },200);
+    },280);
   };
   if(cs.scrollTop>4){
     cs.scrollTo({top:0,behavior:'smooth'});
