@@ -337,12 +337,13 @@ void main(){
   o=vec4(c*al,al);
   if(uShape>0.5&&uKind<0.5){                  // white wireframe along the face edges
     // dotted wireframe: a fixed number of round dots per edge, so neighbouring faces line up
-    vec2 e=min(fuv,1.0-fuv);
-    vec2 gx=fwidth(fuv)+1e-6;
     // each edge has its own dot count (from its length on screen) so the spacing looks the same everywhere
     float nv=fuv.x<0.5?uDN.x:uDN.y, nh=fuv.y<0.5?uDN.z:uDN.w;
-    float vx=length(vec2(e.x/gx.x,(fract(fuv.y*nv+0.5)-0.5)/nv/gx.y));   // vertical edges
-    float hy=length(vec2(e.y/gx.y,(fract(fuv.x*nh+0.5)-0.5)/nh/gx.x));   // horizontal edges
+    // measure the offset to the nearest dot centre in real screen pixels (undoing the face's tilt), so dots stay round
+    mat2 Ji=inverse(mat2(dFdx(fuv),dFdy(fuv))+mat2(1e-7));
+    vec2 cv=vec2(fuv.x<0.5?0.0:1.0,floor(fuv.y*nv+0.5)/nv);   // nearest dot on a vertical edge
+    vec2 ch=vec2(floor(fuv.x*nh+0.5)/nh,fuv.y<0.5?0.0:1.0);   // nearest dot on a horizontal edge
+    float vx=length(Ji*(fuv-cv)), hy=length(Ji*(fuv-ch));
     float dot=1.0-smoothstep(uDotR-0.6,uDotR+0.6,min(vx,hy));
     float ln=min(1.0,dot*uLine*1.5*lineA);
     o+=vec4(vec3(ln),ln)*(1.0-o.a);
