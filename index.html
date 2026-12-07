@@ -552,7 +552,7 @@ function size(){
 const G3=(x,y)=>{const c=v=>Math.max(-1.45,Math.min(1.45,v));const tx=Math.tan(c(x/R3)),ty=Math.tan(c(y/R3)),n=Math.hypot(tx,ty,1);return[tx/n*R3,ty/n*R3,R3/n]};
 const PR3=p=>{const z=CAM*R3-p[2];return[p[0]*FOC/z,p[1]*FOC/z]};
 const TL={x:0,y:0,tx:0,ty:0,mx:0,my:0,sx:0,sy:0,p:0,tp:0,on:false};
-const TILT_X=0.17,TILT_Y=0.13,POP=0.06; // v3: max turn toward the pointer (radians) and how far nearby faces lift
+const TILT_X=0.11,TILT_Y=0.085,POP=0.04; // v3: max turn toward the pointer (radians) and how far nearby faces lift
 const ROT=p=>{if(!TL.x&&!TL.y)return p;let c=Math.cos(TL.x),s=Math.sin(TL.x);const x=p[0]*c+p[2]*s,z=-p[0]*s+p[2]*c;c=Math.cos(TL.y);s=Math.sin(TL.y);return[x,p[1]*c+z*s,-p[1]*s+z*c]};
 const UNROT=p=>{if(!TL.x&&!TL.y)return p;let c=Math.cos(-TL.y),s=Math.sin(-TL.y);const y=p[1]*c+p[2]*s,z=-p[1]*s+p[2]*c;c=Math.cos(-TL.x);s=Math.sin(-TL.x);return[p[0]*c+z*s,y,-p[0]*s+z*c]};
 const lens=(x,y)=>shape?PR3(ROT(G3(x,y))):lens0(x,y);
@@ -845,7 +845,7 @@ function loop(){
     }
   }
   {// v3 pointer tilt: ease toward the target, back to flat while a project is open
-    const live=TL.on&&!sel&&view==='test',k=0.075;
+    const live=TL.on&&!sel&&view==='test',k=0.06;
     const tx=live?TL.tx*TILT_X:0,ty=live?TL.ty*TILT_Y:0,tp=live?TL.tp:0;
     const nx=TL.x+(tx-TL.x)*k,ny=TL.y+(ty-TL.y)*k,np=TL.p+(tp-TL.p)*k;
     TL.sx+=(TL.mx-TL.sx)*0.15;TL.sy+=(TL.my-TL.sy)*0.15;
