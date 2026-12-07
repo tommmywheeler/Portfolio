@@ -364,20 +364,20 @@ vec2 L(vec2 p){float r=length(p);if(r<1e-4)return p*uM;return p*(uA*tanh(uM*r/uA
 vec3 G(vec2 p){vec2 t=tan(clamp(p/uR3,-1.45,1.45));return normalize(vec3(t,1.0))*uR3;}
 vec2 PR(vec3 P){return P.xy*uF/(uCam-P.z);}
 // v3: the whole globe turns a little toward the pointer
+// the globe swells smoothly under the pointer; every shared corner moves the same way, so the mesh stays joined
+vec3 PP(vec3 p){if(uPop.z<0.0001)return p;vec2 qq=PR(p)-uPop.xy;float sg=0.3*min(uRes.x,uRes.y);return p*(1.0+uPop.z*exp(-dot(qq,qq)/(2.0*sg*sg)));}
 vec3 RT(vec3 p){float c=cos(uRot.x),s=sin(uRot.x);p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);c=cos(uRot.y);s=sin(uRot.y);return vec3(p.x,p.y*c+p.z*s,-p.y*s+p.z*c);}
 void main(){
   vec2 st=a+0.5;vLit=1.0;
   vec2 q;float r;
   if(uShape>0.5){
     float hh=uPitch*0.5;
-    vec3 g00=RT(G(uC+vec2(-hh,-hh))),g10=RT(G(uC+vec2(hh,-hh))),g01=RT(G(uC+vec2(-hh,hh))),g11=RT(G(uC+vec2(hh,hh)));
+    vec3 g00=PP(RT(G(uC+vec2(-hh,-hh)))),g10=PP(RT(G(uC+vec2(hh,-hh)))),g01=PP(RT(G(uC+vec2(-hh,hh)))),g11=PP(RT(G(uC+vec2(hh,hh))));
     // the lifted image starts as exactly the thumbnail the grid draws: the face minus its per-side gaps
     vec2 fs=uKind>0.5?mix(uMarg.xz,vec2(1.0)-uMarg.yw,st):st;
     vec3 P3=mix(mix(g00,g10,fs.x),mix(g01,g11,fs.x),fs.y);
     if(uPop.z>0.0001){
       // faces near the pointer lift off the globe toward you
-      vec2 qc=PR(RT(G(uC)));float sg=0.3*min(uRes.x,uRes.y);
-      P3*=1.0+uPop.z*exp(-dot(qc-uPop.xy,qc-uPop.xy)/(2.0*sg*sg));
       // and a light that follows the pointer shades each face by which way it faces
       vec3 n=normalize(RT(G(uC))),Ld=normalize(vec3(uPop.xy/min(uRes.x,uRes.y)*1.4,1.0));
       vLit=mix(1.0,0.62+0.48*max(dot(n,Ld),0.0),clamp(uPop.z/0.06,0.0,1.0));
