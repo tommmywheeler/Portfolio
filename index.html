@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Portfolio tests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet lab bench for portfolio interaction tests
+   IDEA: a contact sheet wrapped round a lens; tiles become pages
+   PICTURE: the curved grid; the start screen is a plain list of tests
+   COLOUR and TYPE: near-black, off-white ink; Inter Tight
+   LAYOUT: full-bleed stage, list of tests, case study column */
+:root{color-scheme:dark;--bg:#121212;--ink:#f2f0ec;--mute:#9a978f;--line:#2a2a2a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.5 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.pill{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#262626;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.pill:focus-visible,.test:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-view="home">
+
+<style>
+#home{position:fixed;inset:0;z-index:30;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;padding:max(40px,env(safe-area-inset-top)) max(6vw,20px) max(40px,env(safe-area-inset-bottom));transition:opacity .4s,transform .4s}
+[data-view=test] #home{opacity:0;transform:scale(.98);pointer-events:none}
+#home h1{font-size:clamp(34px,8vw,52px);line-height:1.05;font-weight:600;letter-spacing:-.02em;margin:0 0 8px}
+#home p{color:var(--mute);margin:0 0 36px}
+.tests{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);max-width:640px}
+.test{width:100%;display:flex;align-items:baseline;gap:16px;padding:22px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left}
+.test b{white-space:nowrap;font-size:clamp(22px,5vw,28px);font-weight:600;letter-spacing:-.01em}
+.test span{color:var(--mute);flex:1}
+@media(max-width:420px){.test{flex-wrap:wrap;row-gap:2px}.test span{flex-basis:100%;order:3}.test i{margin-left:auto}}
+.test i{font-style:normal;color:var(--mute);transition:transform .3s}
+.test:hover i{transform:translateX(4px);color:var(--ink)}
+.test:disabled{cursor:default;opacity:.45}
+</style>
+<section id="home" aria-label="Tests">
+  <h1>Testing ground</h1>
+  <p>Interaction experiments for the portfolio.</p>
+  <ul class="tests">
+    <li><button class="test" data-go="test-1-v1"><b>Test 1 · v1</b><span>Lens grid, portal dive</span><i>→</i></button></li>
+    <li><button class="test" data-go="test-1-v2"><b>Test 1 · v2</b><span>Lens grid, depth lift</span><i>→</i></button></li>
+    <li><button class="test" data-go="test-2-v1"><b>Test 2 · v1</b><span>Faceted globe, wireframe</span><i>→</i></button></li>
+    <li><button class="test" data-go="test-2-v2"><b>Test 2 · v2</b><span>Faceted globe, edge fade</span><i>→</i></button></li>
+  </ul>
+</section>
+
+<style>
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;transition:opacity .4s}
+#stage.drag{cursor:grabbing}
+[data-view=home] #stage,[data-view=home] .chrome{opacity:0;pointer-events:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gl.intro{animation:in 1.1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes in{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+.chrome{position:fixed;z-index:5;transition:opacity .4s}
+.chrome.away{opacity:0;pointer-events:none}
+#logo{top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(96px,26vw,150px);height:auto;margin-top:6px;pointer-events:none;filter:drop-shadow(0 1px 10px rgba(0,0,0,.5))}
+#tests{top:max(12px,env(safe-area-inset-top));left:12px;background:rgba(30,30,30,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#hint{left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;padding:10px 18px;border-radius:999px;background:rgba(30,30,30,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:14px;pointer-events:none}
+#portal{position:fixed;inset:0;background:var(--deep,#000);clip-path:circle(0 at 50% 50%);visibility:hidden}
+#cap{position:fixed;left:0;top:0;z-index:4;pointer-events:none;color:#fff;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:-.01em;opacity:0;text-shadow:0 1px 14px rgba(0,0,0,.35);will-change:transform,opacity}
+[data-view=home] #cap{display:none}
+.nogl{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+</style>
+<div id="portal" aria-hidden="true"></div>
+<main id="stage" aria-label="Projects. Drag to explore, tap a project to open it.">
+  <canvas id="gl"></canvas>
+</main>
+<button class="pill chrome" id="tests">← Tests</button>
+<img id="logo" class="chrome" src="img/logo.png" alt="Thomas" width="633" height="138" decoding="async">
+<div id="cap" aria-hidden="true"></div>
+<div class="chrome" id="hint">Drag to explore · tap a project</div>
+
+<style>
+#cs{position:fixed;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch;visibility:hidden;pointer-events:none}
+#cs[hidden]{display:none}
+#cs.vis{visibility:visible;pointer-events:auto;background:var(--deep)}
+.cs-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:max(14px,env(safe-area-inset-top)) 16px 14px;background:linear-gradient(var(--deep) 60%,transparent)}
+#cs .pill{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.cs-in{max-width:880px;margin:0 auto;padding:0 16px 80px}
+.hero{position:relative;width:min(100%,72vh);aspect-ratio:1;margin:0 auto;border-radius:22px;overflow:hidden;background:#1c1c1c}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cs-body h1{font-size:clamp(32px,7vw,52px);line-height:1.05;font-weight:600;letter-spacing:-.02em;margin:28px 0 8px;text-wrap:balance}
+.tags{color:var(--mute);margin:0 0 28px}
+.cs-body p.lead{font-size:19px;max-width:62ch}
+.cs-body p{max-width:66ch;color:#d6d3cc}
+.imgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:32px 0}
+.imgs>*{aspect-ratio:1;border-radius:16px;width:100%;object-fit:cover;display:block}
+.imgs div{background:linear-gradient(160deg,var(--c1),var(--c2));opacity:.75}
+.imgs>:first-child{grid-column:1/-1;aspect-ratio:16/9}
+.note{font-size:13px;color:var(--mute)}
+/* page content rises in after the image lands, and drops away before it flies back */
+.cs-bar,.cs-body>*{opacity:0;transform:translateY(28px) scale(.96);filter:blur(8px);transition:opacity .22s ease,transform .22s ease,filter .22s ease}
+#cs.in .cs-bar,#cs.in .cs-body>*{opacity:1;transform:none;filter:none;transition:opacity .6s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1),filter .6s ease}
+#cs.in .cs-bar{transform:none;transition-delay:.05s}
+#cs.in .cs-body>:nth-child(1){transition-delay:.04s}
+#cs.in .cs-body>:nth-child(2){transition-delay:.09s}
+#cs.in .cs-body>:nth-child(3){transition-delay:.14s}
+#cs.in .cs-body>:nth-child(4){transition-delay:.19s}
+#cs.in .cs-body>:nth-child(n+5){transition-delay:.24s}
+#cs .hero{transition:opacity .25s}
+#cs.swap .hero{opacity:0}
+/* v2: full-bleed tall image */
+#cs[data-mode="2"] .cs-bar{position:fixed;left:0;right:0;background:none}
+#cs[data-mode="2"] .cs-in{max-width:none;padding:0 0 80px}
+#cs[data-mode="2"] .hero{width:100%;aspect-ratio:1/2;max-height:88vh;max-height:88svh;border-radius:0;background:none}
+#cs[data-mode="2"] .cs-body{max-width:880px;margin:0 auto;padding:0 16px}
+
+</style>
+<article id="cs" hidden aria-modal="true" role="dialog" aria-labelledby="cs-title">
+  <div class="cs-bar">
+    <button class="pill" id="close">← Back</button>
+    <button class="pill" id="next">Next →</button>
+  </div>
+  <div class="cs-in">
+    <div class="hero" id="hero"><img id="hero-img" alt=""></div>
+    <div class="cs-body">
+      <h1 id="cs-title"></h1>
+      <p class="tags" id="cs-tags"></p>
+      <p class="lead">A short line on the brief and what changed for the client goes here.</p>
+      <p>Placeholder case study. This page exists so the grid has somewhere to land; the real layout, copy and imagery come later.</p>
+      <div class="imgs" id="imgs"></div>
+      <p class="note">Placeholder copy.</p>
+    </div>
+  </div>
+</article>
+
+<script>
+{
+const PROJECTS=[
+  {name:'Icon Papers',tags:'Packaging',      c1:'#e8a0a0',c2:'#c4473b',imgs:['img/snack.jpg']},
+  {name:'Vitame',     tags:'Brand identity', c1:'#6a9ab0',c2:'#3d6c82',imgs:['img/vitame.jpg']},
+  {name:'Trades',     tags:'Iconography',    c1:'#7a1712',c2:'#4a0b08',imgs:['img/trades.jpg']},
+  {name:'Wise',       tags:'Brand campaign', c1:'#9be07a',c2:'#2f7a3a',imgs:['img/wise-icon.jpg','img/wise-pack.jpg','img/wise-pocket.jpg','img/wise-table.jpg'],flick:true},
+];
+// ---- tuning ----
+const LENS=0.68;      // lens radius as a multiple of the half-diagonal (lower = more curve)
+const ZOOM=1.3;       // scales the whole lens up to fill the screen (same curve shape)
+const MAG=3.2;        // magnification at the centre (higher = stronger curve)
+const CURVE=1.0;      // how much tile edges bend: 0 = straight, 1 = full fisheye
+const GAP=0.025;      // gap between tiles, as a fraction of tile size
+const RADIUS=0.035;   // corner radius, as a fraction of tile size
+const STAGGER=true;   // offset every other column by half a tile (Test 1)
+// Test 2: faceted globe
+const FACE=0.5;       // how much the globe turns per face (radians). Higher = more tilt between faces
+const CAM=2.2;        // camera distance in globe radii. Lower = stronger perspective
+const INSET=0.88;     // thumbnail size inside its face
+const FACE_W=0.8;     // centre face width as a fraction of the screen's short side
+const LINE=0.5;       // wireframe brightness
+const DOTS=72;        // dots along each face edge
+const DOT_R=0.65;     // dot radius (px)
+const BLUR=2.6;       // blur strength at the very edge (0 = off)
+const FLICK_MS=320;   // how long each Wise image shows while it is in focus
+const OPEN_MS=1150, CLOSE_MS=950; const OPEN2_MS=1050, CLOSE2_MS=950; // project transition lengths
+const SNAP=0.07, SNAP_DAMP=0.8;   // magnet: pull strength and damping
+
+const N=PROJECTS.length;
+const deep=h=>{const n=parseInt(h.slice(1),16);return'rgb('+[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v*.36+6)).join(',')+')'};
+PROJECTS.forEach(p=>{p.deep=deep(p.c2);p.deepRGB=p.deep.slice(4,-1).split(',').map(v=>v/255);const n=parseInt(p.c1.slice(1),16);p.rimRGB=[n>>16,(n>>8)&255,n&255].map(v=>v/255)});
+let dirty=true;
+const $=id=>document.getElementById(id);
+const capEl=$('cap'),portal=$('portal'),stage=$('stage'),canvas=$('gl'),hint=$('hint'),cs=$('cs'),hero=$('hero'),heroImg=$('hero-img');
+const mod=(a,n)=>((a%n)+n)%n;
+const projectAt=(cx,cy)=>mod(cx*2+cy,N); // neighbours never repeat
+const shiftOf=cx=>STAGGER&&!shape&&mod(cx,2)?0.5:0;
+const SLOTS=[];PROJECTS.forEach(p=>{p.slot=SLOTS.length;p.imgs.forEach(src=>SLOTS.push({src,p}))});
+const COLS=4,ROWS=Math.ceil(SLOTS.length/COLS),CLEAN=COLS*ROWS; // clean copies (no caption) sit after the captioned ones
+
+const gl=canvas.getContext('webgl2',{antialias:true,premultipliedAlpha:true,alpha:true});
+if(!gl){stage.innerHTML='<p class="nogl">This browser does not support WebGL2.</p>'}
+
+// ---- textures: one atlas, captioned row block then clean row block ----
+const T=768;
+let upload=null;
+SLOTS.forEach(sl=>{sl.img=new Image();sl.img.decoding='async';sl.img.onload=()=>{sl.ok=true;upload&&upload()};sl.img.src=sl.src});
+function drawAtlas(){
+  const c=document.createElement('canvas');c.width=T*COLS;c.height=T*ROWS*2;const x=c.getContext('2d');
+  for(const clean of [false,true])SLOTS.forEach((sl,i)=>{
+    const j=i+(clean?CLEAN:0),ox=(j%COLS)*T,oy=Math.floor(j/COLS)*T,d=sl.p;
+    if(sl.ok)x.drawImage(sl.img,ox,oy,T,T);
+    else{const g=x.createLinearGradient(ox,oy,ox+T,oy+T);g.addColorStop(0,d.c1);g.addColorStop(1,d.c2);x.fillStyle=g;x.fillRect(ox,oy,T,T)}
+    if(clean)return;
+    const sh=x.createLinearGradient(0,oy+T*.72,0,oy+T);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.45)');
+    x.fillStyle=sh;x.fillRect(ox,oy+T*.72,T,T*.28);
+    x.fillStyle='#fff';x.textBaseline='alphabetic';x.textAlign='left';x.globalAlpha=1;
+    x.font='600 46px "Inter Tight", system-ui, sans-serif';x.fillText(d.name,ox+44,oy+T-50);
+    x.globalAlpha=1;x.textAlign='left';
+  });
+  return c;
+}
+
+// ---- shaders ----
+const VS=`#version 300 es
+in vec2 a;
+uniform vec2 uC; uniform float uS; uniform float uA; uniform vec2 uAv; uniform vec2 uRes; uniform float uM; uniform float uCurve;
+uniform float uOpen; uniform float uSel; uniform vec4 uHero; uniform vec2 uSelC; uniform float uMode; uniform float uKind; uniform vec4 uRect; uniform float uBend; uniform float uTilt; uniform float uWarp; uniform vec2 uWinC;
+uniform float uShape; uniform float uPitch; uniform float uR3; uniform float uCam; uniform float uF; uniform float uSpin; uniform vec2 uFade;
+out vec2 vUv; out float vR; out vec2 vD;
+vec2 L(vec2 p){float r=length(p);if(r<1e-4)return p*uM;return p*(uA*tanh(uM*r/uA)/r);}
+// Test 2: flat grid point -> point on the globe (grid lines become great circles, so faces stay flat squares)
+vec3 G(vec2 p){vec2 t=tan(clamp(p/uR3,-1.45,1.45));return normalize(vec3(t,1.0))*uR3;}
+vec2 PR(vec3 P){return P.xy*uF/(uCam-P.z);}
+void main(){
+  vec2 st=a+0.5;
+  vec2 q;float r;
+  if(uShape>0.5){
+    float hh=(uKind>3.5?uPitch:uKind>0.5?uS:uPitch)*0.5; // whole face for the grid and frame, just the image when lifted
+    vec3 g00=G(uC+vec2(-hh,-hh)),g10=G(uC+vec2(hh,-hh)),g01=G(uC+vec2(-hh,hh)),g11=G(uC+vec2(hh,hh));
+    vec3 P3=mix(mix(g00,g10,st.x),mix(g01,g11,st.x),st.y);
+    q=PR(P3);
+    float ang=acos(clamp(normalize(P3).z,-1.0,1.0))/1.5708;
+    r=clamp((ang-uFade.x)/uFade.y,0.0,1.0);   // where the fade toward the edges begins, and how quickly
+  }else{
+    vec2 d=a*uS; float h=uS*0.5;
+    vec2 c00=L(uC+vec2(-h,-h)),c10=L(uC+vec2(h,-h)),c01=L(uC+vec2(-h,h)),c11=L(uC+vec2(h,h));
+    vec2 fl=mix(mix(c00,c10,st.x),mix(c01,c11,st.x),st.y);
+    q=mix(fl,L(uC+d),uCurve);
+    r=length(q)/uA;
+  }
+  vD=vec2(0.0);
+  if(uMode>1.5){
+    if(uKind>0.5){
+      // v2: the chosen image (2) and its soft shadow (3) unbend into flat rects
+      q=mix(q,uRect.xy+a*uRect.zw,uBend);
+      r*=1.0-smoothstep(0.0,0.15,uOpen);
+    }else{
+      // v2: the grid recedes into depth around the chosen tile, tipping back slightly
+      vec2 rel=(q-uSelC)*uWarp;
+      rel=vec2(cos(uSpin)*rel.x-sin(uSpin)*rel.y,sin(uSpin)*rel.x+cos(uSpin)*rel.y);
+      float z=rel.y*uTilt;
+      rel.y*=sqrt(1.0-uTilt*uTilt);
+      rel*=1200.0/(1200.0+z);
+      q=uSelC+rel;
+    }
+  }else if(uSel>0.5){
+    // the chosen tile unbends into the page's image, tilting in 3D as it swoops
+    vec2 p=mix(q,uHero.xy+a*uHero.zw,uOpen);
+    vec2 ctr=mix(uSelC,uHero.xy,uOpen);
+    vec2 rel=p-ctr;
+    float s=sin(3.14159*uOpen);
+    vec2 m=uHero.xy-uSelC; m=length(m)>1.0?normalize(m):vec2(0.0,-1.0);
+    float t=s*0.75;
+    float along=dot(rel,m);
+    float z=along*sin(t);
+    rel+=m*along*(cos(t)-1.0);
+    rel*=(1.0+0.18*s)*900.0/(900.0+z);
+    q=ctr+rel;
+    r*=1.0-smoothstep(0.0,0.3,uOpen);
+  }else{
+    // everything else rushes outward past the camera
+    vec2 dir=q-uSelC;
+    q+=dir*pow(uOpen,1.5)*3.2;
+    vD=dir/uA;
+  }
+  vR=r; vUv=st;
+  gl_Position=vec4(q.x/(uRes.x*0.5),-q.y/(uRes.y*0.5),0.0,1.0);
+}`;
+const FS=`#version 300 es
+precision highp float;
+in vec2 vUv; in float vR; in vec2 vD;
+uniform sampler2D uT; uniform float uIdx; uniform vec2 uGrid; uniform float uRad; uniform float uDim;
+uniform float uBlur; uniform float uT0; uniform float uOpen; uniform float uSel; uniform float uClean; uniform float uCleanOff; uniform vec2 uCrop; uniform float uMode; uniform float uKind; uniform float uWarp; uniform vec3 uDeep; uniform vec3 uRim; uniform float uGlow; uniform float uShape; uniform float uInset; uniform float uLine; uniform float uDots; uniform float uDotR;
+out vec4 o;
+vec3 samp(float idx,vec2 uv,float lod){vec2 cell=vec2(mod(idx,uGrid.x),floor(idx/uGrid.x));return textureLod(uT,(cell+uv)/uGrid,lod).rgb;}
+void main(){
+  vec2 fuv=vUv;                               // face coords (Test 2 wireframe)
+  if(uKind>3.5){                              // Test 2: the face's white frame, carried into the page
+    vec2 e=min(fuv,1.0-fuv);float de=min(e.x,e.y);float lw=fwidth(de);
+    float ln=(1.0-smoothstep(lw*0.5,lw*1.6,de))*uLine;
+    o=vec4(vec3(ln),ln);return;
+  }
+  vec2 vUv=(fuv-0.5)/uInset+0.5;              // image coords: inset inside the face
+  vec2 zu=0.5+(vUv-0.5)*uCrop;              // cover-crop when the image changes shape
+  vec2 d=abs(vUv-0.5)-(0.5-uRad);
+  float sd=length(max(d,0.0))+min(max(d.x,d.y),0.0)-uRad;
+  float f=smoothstep(0.5,0.95,vR);           // blur only toward the outer edge
+  float other=(1.0-uSel)*uOpen;
+  bool v2=uMode>1.5;
+  float lod=uBlur*f+(v2?other*4.5:other*4.0);
+  float w=fwidth(sd)+0.035*uBlur*f*f;
+  float edge=1.0-smoothstep(0.35,0.97,vR);
+  bool wire=uShape>0.5;
+  // Test 2: photos dissolve first, the wire globe lingers then goes
+  float fadeA=edge*(v2?(wire?1.0-smoothstep(0.0,0.45,other):1.0-smoothstep(0.3,1.0,other)):1.0-smoothstep(0.2,0.85,other));
+  float lineA=edge*(1.0-smoothstep(0.4,1.0,other))*(1.0+0.9*sin(3.14159*min(other*1.6,1.0)));
+  float al=(1.0-smoothstep(-w,w,sd))*fadeA;
+  if(uKind>2.5){                              // soft shadow under the lifting image
+    float sa=1.0-smoothstep(-0.14,0.14,sd);
+    o=vec4(0.0,0.0,0.0,sa*uGlow*0.5);return;
+  }
+  float px=exp2(lod)/uT0;
+  vec2 pad=vec2(px*1.5+0.003);
+  vec2 k=vec2(px*1.4,0.0);
+  vec2 taps[5]=vec2[5](vec2(0.0),k,-k,k.yx,-k.yx);
+  vec3 c=vec3(0.0);
+  for(int i=0;i<5;i++)c+=samp(uIdx,clamp(zu+taps[i],pad,1.0-pad),lod);
+  c/=5.0;
+  if(other>0.001&&!v2){                            // colour split as tiles streak past
+    vec2 off=vD*other*0.09;
+    c.r=samp(uIdx,clamp(vUv+off,pad,1.0-pad),lod).r;
+    c.b=samp(uIdx,clamp(vUv-off,pad,1.0-pad),lod).b;
+  }
+  if(uClean>0.0)c=mix(c,samp(uIdx+uCleanOff,clamp(zu,0.002,0.998),0.0),uClean);
+  c*=1.0-0.7*pow(vR,3.0);
+  c*=uDim;
+  if(v2)c*=1.0-0.35*other;                   // receding tiles dim as they fall back
+  o=vec4(c*al,al);
+  if(uShape>0.5&&uKind<0.5){                  // white wireframe along the face edges
+    // dotted wireframe: a fixed number of round dots per edge, so neighbouring faces line up
+    vec2 e=min(fuv,1.0-fuv);
+    vec2 gx=fwidth(fuv)+1e-6;
+    float vx=length(vec2(e.x/gx.x,(fract(fuv.y*uDots+0.5)-0.5)/uDots/gx.y));   // vertical edges
+    float hy=length(vec2(e.y/gx.y,(fract(fuv.x*uDots+0.5)-0.5)/uDots/gx.x));   // horizontal edges
+    float dot=1.0-smoothstep(uDotR-0.6,uDotR+0.6,min(vx,hy));
+    float ln=min(1.0,dot*uLine*1.5*lineA);
+    o+=vec4(vec3(ln),ln)*(1.0-o.a);
+  }
+}`;
+let prog,loc={},tex,vcount;
+if(gl){
+  const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
+  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+  ['uC','uS','uA','uAv','uRes','uM','uCurve','uOpen','uSel','uHero','uSelC','uT','uIdx','uGrid','uRad','uDim','uBlur','uT0','uClean','uCleanOff','uMode','uKind','uRect','uBend','uTilt','uWarp','uWinC','uCrop','uDeep','uRim','uGlow','uShape','uPitch','uR3','uCam','uF','uInset','uLine','uSpin','uFade','uDots','uDotR'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
+  const D=24,v=[];
+  for(let j=0;j<D;j++)for(let i=0;i<D;i++){
+    const x0=i/D-.5,x1=(i+1)/D-.5,y0=j/D-.5,y1=(j+1)/D-.5;
+    v.push(x0,y0,x1,y0,x1,y1,x0,y0,x1,y1,x0,y1);
+  }
+  vcount=v.length/2;
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+  const al=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+  tex=gl.createTexture();
+  upload=()=>{gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,drawAtlas());
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    dirty=true};
+  upload();
+  document.fonts&&document.fonts.load('600 46px "Inter Tight"').then(upload).catch(()=>{});
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.uniform1i(loc.uT,0);gl.uniform2f(loc.uGrid,COLS,ROWS*2);gl.uniform1f(loc.uCleanOff,CLEAN);
+  gl.uniform1f(loc.uM,MAG);gl.uniform1f(loc.uCurve,CURVE);gl.uniform1f(loc.uT0,T);gl.uniform1f(loc.uBlur,BLUR);
+}
+
+// ---- layout ----
+let W,H,S,P,A,AX,AY,reach,dpr,R3=1000,FOC=1,K0=1;
+function size(){
+  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
+  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  S=Math.round(Math.min(Math.max(Math.min(W,H)*0.229,87),182)*ZOOM); // centre tile stays the same size as MAG changes
+  P=S*(1+GAP);
+  const D=Math.hypot(W,H)/2;
+  A=D*LENS*ZOOM;AX=AY=A;
+  reach=A*Math.atanh(Math.min(.995,D/A))/MAG+P;
+  if(shape){
+    // Test 2: work in globe units; pick the focal length so the centre face is FACE_W of the short side
+    P=FACE*R3;S=P*INSET;
+    FOC=1;const w0=PR3(G3(P/2,0))[0]-PR3(G3(-P/2,0))[0];FOC=FACE_W*Math.min(W,H)/w0;
+    K0=PR3(G3(1,0))[0];
+    reach=1.45*R3*1.42+P;
+  }
+  dirty=true;
+}
+const G3=(x,y)=>{const c=v=>Math.max(-1.45,Math.min(1.45,v));const tx=Math.tan(c(x/R3)),ty=Math.tan(c(y/R3)),n=Math.hypot(tx,ty,1);return[tx/n*R3,ty/n*R3,R3/n]};
+const PR3=p=>{const z=CAM*R3-p[2];return[p[0]*FOC/z,p[1]*FOC/z]};
+const lens=(x,y)=>shape?PR3(G3(x,y)):lens0(x,y);
+const unlens=(x,y)=>shape?unlens3(x,y):unlens0(x,y);
+// screen -> globe -> flat grid: cast a ray from the camera and hit the sphere
+function unlens3(sx,sy){
+  const u=sx/FOC,v=sy/FOC,C=CAM*R3,qa=u*u+v*v+1,disc=C*C-qa*(C*C-R3*R3);
+  if(disc<0)return null;
+  const t=(C-Math.sqrt(disc))/qa,X=t*u,Y=t*v,Z=C-t;
+  if(Z<=R3*0.12)return null;
+  return[Math.atan(X/Z)*R3,Math.atan(Y/Z)*R3];
+}
+const lens0=(x,y)=>{const r=Math.hypot(x,y);if(!r)return[0,0];const k=A*Math.tanh(MAG*r/A)/r;return[x*k,y*k]};
+const unlens0=(x,y)=>{const r=Math.hypot(x,y);if(!r)return[0,0];if(r>=A*.999)return null;const k=A*Math.atanh(r/A)/MAG/r;return[x*k,y*k]};
+function vert(x,y,u,v){
+  if(shape)return lens(x+u*S,y+v*S);
+  const h=S/2,a=lens(x-h,y-h),b=lens(x+h,y-h),c=lens(x-h,y+h),d=lens(x+h,y+h),sx=u+.5,sy=v+.5;
+  const tx=a[0]+(b[0]-a[0])*sx,ty=a[1]+(b[1]-a[1])*sx,bx=c[0]+(d[0]-c[0])*sx,by=c[1]+(d[1]-c[1])*sx;
+  const fx=tx+(bx-tx)*sy,fy=ty+(by-ty)*sy,e=lens(x+u*S,y+v*S);
+  return[fx+(e[0]-fx)*CURVE,fy+(e[1]-fy)*CURVE];
+}
+const cellPos=(cx,cy)=>[cx*P+ox,cy*P+shiftOf(cx)*P+oy];
+// on-screen bounds of a cell
+function rectOf(cx,cy){
+  const [x,y]=cellPos(cx,cy);let l=1e9,t=1e9,r=-1e9,b=-1e9;
+  for(let i=0;i<=4;i++)for(const [u,v] of [[i/4-.5,-.5],[i/4-.5,.5],[-.5,i/4-.5],[.5,i/4-.5]]){
+    const q=vert(x,y,u,v);l=Math.min(l,q[0]);r=Math.max(r,q[0]);t=Math.min(t,q[1]);b=Math.max(b,q[1]);
+  }
+  return{left:l+W/2,top:t+H/2,width:r-l,height:b-t};
+}
+
+// ---- state ----
+let view='home',mode=1,shape=0,variant=1;
+const VARIANTS={1:{hash:'test-1-v1',mode:1,shape:0},2:{hash:'test-1-v2',mode:2,shape:0},3:{hash:'test-2-v1',mode:2,shape:1,fade:[0.22,0.48]},4:{hash:'test-2-v2',mode:2,shape:1,fade:[0.07,0.42],blur:3.6}};
+let ox=0,oy=0,vx=0,vy=0,tween=null,pressed=null,flickStart=0,lastFocus=null;
+let snapping=false,wheelT=0,capW=0,capName='';
+let openV=0,anim=null,sel=null,heroRect={x:0,y:0,w:1,h:1,rad:RADIUS},pushed=false,closing=false;
+
+// ---- haptics: a light tick each time a new project reaches the centre ----
+const hapticSwitch=(()=>{const l=document.createElement('label');l.setAttribute('aria-hidden','true');
+  l.style.cssText='position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';
+  const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.appendChild(i);document.body.appendChild(l);return l})();
+let lastTick=0;
+function tick(){
+  const now=performance.now();if(now-lastTick<70)return;lastTick=now;
+  try{if(navigator.vibrate&&navigator.vibrate(6))return}catch(e){}
+  try{hapticSwitch.click()}catch(e){}
+}
+
+// ---- render ----
+function render(){
+  if(!gl)return;
+  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  {const vv=VARIANTS[variant];gl.uniform2f(loc.uFade,...(vv.fade||[0.22,0.48]));gl.uniform1f(loc.uBlur,vv.blur||BLUR)}
+  gl.uniform1f(loc.uShape,shape);gl.uniform1f(loc.uPitch,P);gl.uniform1f(loc.uR3,R3);gl.uniform1f(loc.uCam,CAM*R3);gl.uniform1f(loc.uF,FOC);gl.uniform1f(loc.uInset,shape?INSET:1);gl.uniform1f(loc.uLine,LINE);gl.uniform1f(loc.uDots,DOTS);gl.uniform1f(loc.uDotR,DOT_R*dpr);
+  gl.uniform2f(loc.uRes,W,H);gl.uniform1f(loc.uS,S);gl.uniform1f(loc.uA,A);gl.uniform2f(loc.uAv,AX,AY);
+  gl.uniform1f(loc.uOpen,mode===2&&sel?v2g():openV);gl.uniform1f(loc.uMode,mode);gl.uniform2f(loc.uCrop,1,1);gl.uniform1f(loc.uKind,0);
+  const V=sel&&mode===2?v2State():null;
+  gl.uniform1f(loc.uWarp,V?V.warp:1);gl.uniform1f(loc.uTilt,V?V.tilt:0);gl.uniform1f(loc.uSpin,V?V.spin:0);
+  gl.uniform4f(loc.uHero,heroRect.x,heroRect.y,heroRect.w,heroRect.h);
+  if(sel){const c=cellPos(sel.cx,sel.cy),l=lens(c[0],c[1]);gl.uniform2f(loc.uSelC,l[0],l[1]);gl.uniform2f(loc.uWinC,l[0],l[1])}
+  const fx=Math.round(-ox/P),fy=Math.round((-oy-shiftOf(fx)*P)/P);
+  const fd=Math.hypot(fx*P+ox,fy*P+shiftOf(fx)*P+oy);
+  const fp=PROJECTS[projectAt(fx,fy)],focusOn=fp.flick&&fd<P*.35&&!tween&&!sel;
+  if(!focusOn)flickStart=0;else if(!flickStart)flickStart=performance.now();
+  updateCaption(fx,fy,fd);
+  const fk=fx+','+fy;
+  if(lastFocus!==null&&fk!==lastFocus&&!sel)tick();
+  lastFocus=fk;
+  const flickFrame=focusOn?Math.floor((performance.now()-flickStart)/FLICK_MS)%fp.imgs.length:0;
+  const c1=Math.floor((-reach-ox)/P),c2=Math.ceil((reach-ox)/P);
+  let selDraw=null;
+  for(let cx=c1;cx<=c2;cx++){
+    const sh=shiftOf(cx)*P;
+    const r1=Math.floor((-reach-oy-sh)/P),r2=Math.ceil((reach-oy-sh)/P);
+    for(let cy=r1;cy<=r2;cy++){
+      const x=cx*P+ox,y=cy*P+sh+oy;
+      if(Math.hypot(x,y)>reach)continue;
+      const isSel=sel&&cx===sel.cx&&cy===sel.cy;
+      if(isSel){selDraw=[x,y];continue}       // drawn last, on top
+      if(openV>.995)continue;
+      const pr=PROJECTS[projectAt(cx,cy)];
+      let slot=pr.slot;
+      if(focusOn&&cx===fx&&cy===fy)slot+=flickFrame;
+      gl.uniform2f(loc.uC,x,y);gl.uniform1f(loc.uIdx,slot);gl.uniform1f(loc.uSel,0);gl.uniform1f(loc.uClean,cx===fx&&cy===fy?capW:0); // focused tile: name comes from the crisp overlay
+      gl.uniform1f(loc.uRad,shape?0:RADIUS);
+      gl.uniform1f(loc.uDim,pressed&&pressed[0]===cx&&pressed[1]===cy?.85:1);
+      gl.drawArrays(gl.TRIANGLES,0,vcount);
+    }
+  }
+  if(sel){
+    const [x,y]=selDraw||cellPos(sel.cx,sel.cy);
+    gl.uniform2f(loc.uC,x,y);gl.uniform1f(loc.uIdx,PROJECTS[sel.p].slot+sel.frame);gl.uniform1f(loc.uSel,1);
+    gl.uniform1f(loc.uDim,1);
+    if(V){
+      gl.uniform1f(loc.uBend,V.bend);gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,Math.min(1,openV*3)));
+      gl.uniform1f(loc.uInset,1);
+      gl.uniform1f(loc.uKind,3);gl.uniform4f(loc.uRect,...V.shadow);gl.uniform1f(loc.uRad,0.2);gl.uniform1f(loc.uGlow,V.lift);
+      if(!shape)gl.drawArrays(gl.TRIANGLES,0,vcount);  // shadow (Test 1 only)
+      gl.uniform1f(loc.uKind,2);gl.uniform4f(loc.uRect,...V.img);gl.uniform1f(loc.uRad,V.imgRad);gl.uniform2f(loc.uCrop,...V.crop);
+      gl.drawArrays(gl.TRIANGLES,0,vcount);            // the image
+      gl.uniform1f(loc.uKind,0);gl.uniform2f(loc.uCrop,1,1);gl.uniform1f(loc.uInset,shape?INSET:1);
+    }else{
+      gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,Math.min(1,openV*2)));
+      gl.uniform1f(loc.uRad,RADIUS+(heroRect.rad-RADIUS)*openV);
+      gl.drawArrays(gl.TRIANGLES,0,vcount);
+    }
+  }
+}
+
+// screen point -> grid cell (or null if it lands in a gap)
+function cellAt(sx,sy){
+  const f=unlens(sx-W/2,sy-H/2);if(!f)return null;
+  const wx=f[0]-ox,wy=f[1]-oy,X=sx-W/2,Y=sy-H/2;
+  const c0=Math.round(wx/P);
+  for(let cx=c0-1;cx<=c0+1;cx++){
+    const sh=shiftOf(cx)*P,c1=Math.round((wy-sh)/P);
+    for(let cy=c1-1;cy<=c1+1;cy++){
+      const [x,y]=cellPos(cx,cy);
+      const e=shape?.5*P/S:.5;                // Test 2: the whole face is tappable
+      const q=[vert(x,y,-e,-e),vert(x,y,e,-e),vert(x,y,e,e),vert(x,y,-e,e)];
+      let inside=true;
+      for(let i=0;i<4;i++){const p=q[i],n=q[(i+1)%4];if((n[0]-p[0])*(Y-p[1])-(n[1]-p[1])*(X-p[0])<0){inside=false;break}}
+      if(inside)return[cx,cy];
+    }
+  }
+  return null;
+}
+
+// ---- input ----
+let down=null,last=null,moved=0;
+const busy=()=>!!(anim||sel);
+stage.addEventListener('pointerdown',e=>{
+  if(e.button>0||busy())return;
+  stage.setPointerCapture(e.pointerId);
+  tween=null;vx=vy=0;moved=0;snapping=false;
+  pressed=cellAt(e.clientX,e.clientY);dirty=true;
+  down={cell:pressed};last={x:e.clientX,y:e.clientY,t:performance.now()};
+  stage.classList.add('drag');
+});
+stage.addEventListener('pointermove',e=>{
+  if(!down)return;
+  const now=performance.now(),dx=e.clientX-last.x,dy=e.clientY-last.y,dt=Math.max(1,now-last.t);
+  const a=unlens(last.x-W/2,last.y-H/2),b=unlens(e.clientX-W/2,e.clientY-H/2);
+  let fx=a&&b?b[0]-a[0]:dx,fy=a&&b?b[1]-a[1]:dy;
+  {const m=Math.hypot(fx,fy),lim=(Math.hypot(dx,dy)*3+1)/(shape?K0:1);if(m>lim){fx*=lim/m;fy*=lim/m}}
+  ox+=fx;oy+=fy;moved+=Math.abs(dx)+Math.abs(dy);
+  vx=vx*.6+(fx/dt*16)*.4;vy=vy*.6+(fy/dt*16)*.4;
+  last={x:e.clientX,y:e.clientY,t:now};dirty=true;
+  if(moved>8&&pressed)pressed=null;
+  if(moved>10)hint.classList.add('away');
+});
+const up=()=>{
+  if(!down)return;
+  stage.classList.remove('drag');
+  if(performance.now()-last.t>80){vx=vy=0}
+  const c=down.cell;
+  pressed=null;dirty=true;down=null;
+  if(moved<8&&c)openProject(c[0],c[1]);
+};
+stage.addEventListener('pointerup',up);
+stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{e.preventDefault();if(busy())return;tween=null;wheelT=performance.now();snapping=false;ox-=e.deltaX/(shape?K0:1);oy-=e.deltaY/(shape?K0:1);vx=vy=0;dirty=true;hint.classList.add('away')},{passive:false});
+addEventListener('keydown',e=>{
+  if(view!=='test')return;
+  if(sel){if(e.key==='Escape')$('close').click();return}
+  const m={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+  if(m){e.preventDefault();step(-m[0],-m[1]);hint.classList.add('away')}
+  if(e.key==='Enter'){const cx=Math.round(-ox/P),cy=Math.round((-oy-shiftOf(cx)*P)/P);openProject(cx,cy)}
+});
+
+// the focused project's name as real text, pinned to its tile's bottom-left so it stays sharp
+function updateCaption(fx,fy,fd){
+  capW=sel||view!=='test'?0:1-Math.min(1,Math.max(0,(fd/P-0.1)/0.35));
+  if(capW<=0.01){if(capEl.style.opacity!=='0')capEl.style.opacity=0;return}
+  const [x,y]=cellPos(fx,fy),u=-0.5+44/768,v=0.5-50/768;
+  const p=vert(x,y,u,v),a=vert(x,y,-0.5,v),b=vert(x,y,0.5,v),w=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const name=PROJECTS[projectAt(fx,fy)].name;
+  if(name!==capName){capName=name;capEl.textContent=name}
+  capEl.style.fontSize=(w*46/768).toFixed(2)+'px';
+  capEl.style.transform=`translate(${(W/2+p[0]).toFixed(1)}px,${(H/2+p[1]).toFixed(1)}px) translateY(-.78em)`;
+  capEl.style.opacity=capW.toFixed(3);
+}
+// arrow keys: glide exactly one project over (presses queue up from where the last one is heading)
+function step(dx,dy){
+  if(busy())return;
+  const base=tween?[-tween.tx,-tween.ty]:nearestCell();
+  const tx=base[0]+dx*P,ty=base[1]+dy*P,cx=Math.round(tx/P),cy=Math.round((ty-shiftOf(cx)*P)/P);
+  vx=vy=0;snapping=false;
+  tween={fx:ox,fy:oy,tx:-cx*P,ty:-(cy*P+shiftOf(cx)*P),t0:performance.now(),dur:420};
+}
+// flat offset of the tile nearest the centre
+function nearestCell(){
+  const c0=Math.round(-ox/P);let best=null;
+  for(let cx=c0-1;cx<=c0+1;cx++){const sh=shiftOf(cx)*P,cy=Math.round((-oy-sh)/P),x=cx*P,y=cy*P+sh,d=Math.hypot(x+ox,y+oy);if(!best||d<best.d)best={x,y,d}}
+  return[best.x,best.y];
+}
+// v2: the tile lifts toward you and becomes the page image while the grid falls back
+// v2 lift progress. On open it starts a beat after the glide so the two overlap; on close it runs the whole way.
+function v2g(){return sel&&sel.opening?Math.max(0,Math.min(1,(openV-0.12)/0.88)):openV}
+function v2State(){
+  const g=v2g(),c=cellPos(sel.cx,sel.cy),l=lens(c[0],c[1]),r0=rectOf(sel.cx,sel.cy);
+  const s0w=r0.width,s0h=r0.height;   // the tile as it looks right now, mid-glide
+  const img=[l[0]+(heroRect.x-l[0])*g,l[1]+(heroRect.y-l[1])*g,s0w*Math.pow(heroRect.w/s0w,g),s0h*Math.pow(heroRect.h/s0h,g)];
+  const lift=Math.sin(Math.PI*g);
+  const asp=img[2]/img[3],b=Math.min(1,g/0.6);
+  return{spin:shape?0.3*g:0,img,shadow:[img[0],img[1]+img[3]*0.06*lift,img[2]*1.04,img[3]*1.04],lift,
+    warp:1-0.42*g,tilt:0.24*g,crop:asp<1?[asp,1]:[1,1/asp],bend:b*b*(3-2*b),imgRad:shape?0:RADIUS*(1-g)};
+}
+// the project's colour grows out of the tile like a portal
+function updatePortal(){
+  if(!sel||openV<=0){portal.style.visibility='hidden';return}
+  if(mode===2){portal.style.visibility='visible';portal.style.clipPath='none';portal.style.opacity=Math.pow(v2g(),1.3);return}
+  const c=cellPos(sel.cx,sel.cy),l=lens(c[0],c[1]);
+  const x=W/2+l[0]+(heroRect.x-l[0])*openV,y=H/2+l[1]+(heroRect.y-l[1])*openV;
+  portal.style.visibility='visible';
+  const R=Math.hypot(W,H)*1.1*Math.pow(openV,1.6);
+  portal.style.opacity=1;
+  portal.style.clipPath=`circle(${R}px at ${x}px ${y}px)`;
+}
+// ---- animation ----
+const easeInOut=t=>t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2;
+const easeSmooth=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;   // v2: gentler in-out
+function animate(to,dur,done){anim={from:openV,to,t0:performance.now(),dur,done}}
+function loop(now){
+  if(anim){
+    const k=Math.min(1,(now-anim.t0)/anim.dur);
+    openV=anim.from+(anim.to-anim.from)*(mode===2?easeSmooth:easeInOut)(k);dirty=true;
+    if(sel&&sel.pan){                              // v2: the grid glides the chosen tile into the centre
+      const u=Math.min(1,openV/0.7),e=1-(1-u)*(1-u);
+      ox=sel.pan[0]+(sel.pan[2]-sel.pan[0])*e;oy=sel.pan[1]+(sel.pan[3]-sel.pan[1])*e;
+    }
+    if(k>=1){const d=anim.done;anim=null;d&&d()}
+  }else if(tween){
+    const k=Math.min(1,(now-tween.t0)/tween.dur),e=1-Math.pow(1-k,3);
+    ox=tween.fx+(tween.tx-tween.fx)*e;oy=tween.fy+(tween.ty-tween.fy)*e;dirty=true;
+    if(k>=1)tween=null;
+  }else if(!down&&!sel&&now-wheelT>180){
+    const sp=Math.hypot(vx,vy);
+    if(sp>2.5&&!snapping){ox+=vx;oy+=vy;vx*=.94;vy*=.94;dirty=true}
+    else{
+      // magnet: spring the nearest tile into the centre
+      const t=nearestCell();const dx=-t[0]-ox,dy=-t[1]-oy;
+      if(Math.hypot(dx,dy)<.3&&sp<.05){if(snapping){ox+=dx;oy+=dy;dirty=true}snapping=false;vx=vy=0}
+      else{snapping=true;vx=(vx+dx*SNAP)*SNAP_DAMP;vy=(vy+dy*SNAP)*SNAP_DAMP;ox+=vx;oy+=vy;dirty=true}
+    }
+  }
+  updatePortal();
+  if(view==='test'&&(dirty||flickStart)){dirty=false;render()}
+  requestAnimationFrame(loop);
+}
+
+// ---- case study ----
+function fill(p,frame){
+  const d=PROJECTS[p];
+  cs.dataset.mode=mode;cs.dataset.shape=shape;
+  cs.style.setProperty('--c1',d.c1);cs.style.setProperty('--c2',d.c2);cs.style.setProperty('--deep',d.deep);portal.style.setProperty('--deep',d.deep);
+  heroImg.src=d.imgs[frame];
+  $('cs-title').textContent=d.name;
+  $('cs-tags').textContent=d.tags+' · 2026';
+  const g=$('imgs');g.textContent='';
+  const extra=d.imgs.filter((_,i)=>i!==frame);
+  for(let i=0;i<3;i++){let e;if(extra[i]){e=new Image();e.src=extra[i];e.alt=''}else e=document.createElement('div');g.appendChild(e)}
+}
+// where the page's image sits right now, in lens space (centre-origin px)
+function measureHero(){
+  const r=hero.getBoundingClientRect();
+  heroRect={x:r.left+r.width/2-W/2,y:r.top+r.height/2-H/2,w:r.width,h:r.height,rad:mode===2?0:22/r.width};
+}
+function chrome(on){$('tests').classList.toggle('away',!on);$('logo').classList.toggle('away',!on);if(!on)hint.classList.add('away')}
+
+function openProject(cx,cy){
+  if(busy())return;
+  vx=vy=0;tween=null;
+  const p=projectAt(cx,cy),pr=PROJECTS[p];
+  const fx=Math.round(-ox/P),fy=Math.round((-oy-shiftOf(fx)*P)/P);
+  const frame=pr.flick&&flickStart&&cx===fx&&cy===fy?Math.floor((performance.now()-flickStart)/FLICK_MS)%pr.imgs.length:0;
+  sel={cx,cy,p,frame,opening:true,clean0:cx===fx&&cy===fy?capW:0};
+  if(mode===2){const t=cellPos(cx,cy);sel.pan=[ox,oy,ox-t[0],oy-t[1]]}
+  fill(p,frame);
+  cs.hidden=false;cs.scrollTop=0;
+  measureHero();
+  chrome(false);
+  pushed=true;location.hash='v'+variant+'-project-'+(p+1);
+  animate(1,mode===2?OPEN2_MS:OPEN_MS,()=>{
+    cs.classList.add('vis');                       // the page's image takes over exactly where the tile landed
+    requestAnimationFrame(()=>cs.classList.add('in'));
+    $('close').focus({preventScroll:true});
+  });
+}
+// a page opened straight from a link: no tile to fly from, so fade it in
+function openDirect(p){
+  const cx=Math.round(-ox/P);let best=null;
+  for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){const c=[cx+dx,Math.round((-oy-shiftOf(cx+dx)*P)/P)+dy];if(projectAt(c[0],c[1])===p){const q=cellPos(c[0],c[1]),d=Math.hypot(q[0],q[1]);if(!best||d<best.d)best={c,d}}}
+  sel={cx:best.c[0],cy:best.c[1],p,frame:0};
+  fill(p,0);cs.hidden=false;cs.scrollTop=0;measureHero();openV=1;chrome(false);
+  cs.classList.add('vis');requestAnimationFrame(()=>cs.classList.add('in'));
+}
+function closeProject(){
+  if(!sel||closing)return;closing=true;
+  const go=()=>{
+    // if Next changed the project, fly back into the nearest tile of that project
+    const cur=sel.p;
+    if(projectAt(sel.cx,sel.cy)!==cur){
+      let best=null;
+      for(let dx=-3;dx<=3;dx++)for(let dy=-3;dy<=3;dy++){const c=[sel.cx+dx,sel.cy+dy];if(projectAt(c[0],c[1])===cur){const d=Math.hypot(dx,dy);if(!best||d<best.d)best={c,d}}}
+      const q=cellPos(best.c[0],best.c[1]);ox-=q[0];oy-=q[1]; // bring it to the centre so it has somewhere sensible to land
+      sel={cx:best.c[0],cy:best.c[1],p:cur,frame:sel.frame};
+    }
+    sel.opening=false;sel.pan=null;
+    measureHero();
+    cs.classList.remove('in');
+    setTimeout(()=>{
+      openV=1;render();                            // the tile is already sitting under the page image
+      cs.classList.remove('vis');cs.hidden=true;
+      animate(0,mode===2?CLOSE2_MS:CLOSE_MS,()=>{sel=null;closing=false;chrome(true);dirty=true});
+    },200);
+  };
+  if(cs.scrollTop>4){
+    cs.scrollTo({top:0,behavior:'smooth'});
+    const t0=performance.now();
+    const wait=()=>{if(cs.scrollTop<2||performance.now()-t0>700)go();else requestAnimationFrame(wait)};
+    requestAnimationFrame(wait);
+  }else go();
+}
+$('close').onclick=()=>{if(pushed){pushed=false;history.back()}else{history.replaceState(null,'','#'+VARIANTS[variant].hash);closeProject()}};
+$('next').onclick=()=>{
+  if(!sel||closing)return;
+  const p=mod(sel.p+1,N);sel.p=p;sel.frame=0;
+  cs.classList.remove('in');cs.classList.add('swap');
+  setTimeout(()=>{fill(p,0);cs.scrollTop=0;cs.classList.remove('swap');cs.classList.add('in')},260);
+  history.replaceState(null,'','#v'+variant+'-project-'+(p+1));
+};
+
+// ---- views ----
+function showTest(v){
+  if(view==='test'&&v===variant)return;
+  if(v!==variant){ox=oy=vx=vy=0;lastFocus=null}
+  variant=v;mode=VARIANTS[v].mode;shape=VARIANTS[v].shape;size();
+  view='test';document.body.dataset.view='test';dirty=true;
+  canvas.classList.remove('intro');void canvas.offsetWidth;canvas.classList.add('intro');
+}
+function showHome(){
+  view='home';document.body.dataset.view='home';
+  if(sel){cs.classList.remove('in','vis');cs.hidden=true;sel=null;openV=0;closing=false;anim=null;chrome(true)}
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.go});
+$('tests').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);showHome()};
+function route(){
+  const h=location.hash.slice(1);
+  const pm=/^(?:v([1-4])-)?project-(\d+)$/.exec(h);
+  const tv=h==='test-1'?1:h==='test-2'?3:+(Object.keys(VARIANTS).find(k=>VARIANTS[k].hash===h)||0);
+  if(pm){
+    const v=+(pm[1]||1),p=mod(+pm[2]-1,N);
+    if(sel&&v!==variant)showHome();
+    showTest(v);
+    if(!sel)openDirect(p);
+    return;
+  }
+  if(tv){if(sel&&tv===variant){closeProject();return}if(sel)showHome();showTest(tv);return}
+  showHome();
+}
+addEventListener('hashchange',route);
+addEventListener('resize',()=>{size();if(sel&&!anim){measureHero()}});
+size();route();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
