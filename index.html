@@ -443,7 +443,7 @@ function rectOf(cx,cy){
 let view='home',mode=1,shape=0,variant=1;
 const VARIANTS={1:{hash:'test-1-v1',mode:1,shape:0},2:{hash:'test-1-v2',mode:2,shape:0},3:{hash:'test-2-v1',mode:2,shape:1,fade:[0.22,0.48]},4:{hash:'test-2-v2',mode:2,shape:1,fade:[0.07,0.42],blur:3.6}};
 let ox=0,oy=0,vx=0,vy=0,tween=null,pressed=null,flickStart=0,lastFocus=null;
-let snapping=false,wheelT=0,capW=0,capName='';
+let snapping=false,wheelT=0,capW=0,capShow=0,capName='';
 let openV=0,anim=null,sel=null,heroRect={x:0,y:0,w:1,h:1,rad:RADIUS},pushed=false,closing=false;
 
 // ---- haptics: a light tick each time a new project reaches the centre ----
@@ -493,7 +493,7 @@ function render(){
       let slot=pr.slot;
       if(focusOn&&cx===fx&&cy===fy)slot+=flickFrame;
       if(shape){const fg=faceGeom(x,y);gl.uniform4f(loc.uMarg,...fg.m);gl.uniform4f(loc.uDN,...fg.n)}
-      gl.uniform2f(loc.uC,x,y);gl.uniform1f(loc.uIdx,slot);gl.uniform1f(loc.uSel,0);gl.uniform1f(loc.uClean,cx===fx&&cy===fy?capW:0); // focused tile: name comes from the crisp overlay
+      gl.uniform2f(loc.uC,x,y);gl.uniform1f(loc.uIdx,slot);gl.uniform1f(loc.uSel,0);gl.uniform1f(loc.uClean,(sel&&sel.f0?cx===sel.f0[0]&&cy===sel.f0[1]:cx===fx&&cy===fy)?capW:0); // focused tile: name comes from the crisp overlay
       gl.uniform1f(loc.uRad,shape?0:RADIUS);
       gl.uniform1f(loc.uDim,pressed&&pressed[0]===cx&&pressed[1]===cy?.85:1);
       gl.drawArrays(gl.TRIANGLES,0,vcount);
@@ -504,7 +504,7 @@ function render(){
     gl.uniform2f(loc.uC,x,y);gl.uniform1f(loc.uIdx,PROJECTS[sel.p].slot+sel.frame);gl.uniform1f(loc.uSel,1);
     gl.uniform1f(loc.uDim,1);
     if(V){
-      gl.uniform1f(loc.uBend,V.bend);gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,Math.min(1,openV*3)));
+      gl.uniform1f(loc.uBend,V.bend);gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,smooth01(openV/0.45)));
       gl.uniform1f(loc.uInset,1);
       if(shape)gl.uniform4f(loc.uMarg,...faceGeom(x,y).m);
       gl.uniform1f(loc.uKind,3);gl.uniform4f(loc.uRect,...V.shadow);gl.uniform1f(loc.uRad,0.2);gl.uniform1f(loc.uGlow,V.lift);
@@ -513,7 +513,7 @@ function render(){
       gl.drawArrays(gl.TRIANGLES,0,vcount);            // the image
       gl.uniform1f(loc.uKind,0);gl.uniform2f(loc.uCrop,1,1);gl.uniform1f(loc.uInset,shape?INSET:1);
     }else{
-      gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,Math.min(1,openV*2)));
+      gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,smooth01(openV/0.45)));
       gl.uniform1f(loc.uRad,RADIUS+(heroRect.rad-RADIUS)*openV);
       gl.drawArrays(gl.TRIANGLES,0,vcount);
     }
@@ -593,15 +593,23 @@ function faceGeom(x,y){
 }
 // the focused project's name as real text, pinned to its tile's bottom-left so it stays sharp
 function updateCaption(fx,fy,fd){
-  capW=sel||view!=='test'?0:1-Math.min(1,Math.max(0,(fd/P-0.1)/0.35));
-  if(capW<=0.01){if(capEl.style.opacity!=='0')capEl.style.opacity=0;return}
-  const [x,y]=cellPos(fx,fy),u=-0.5+44/768,v=0.5-50/768;
+  let cx=fx,cy=fy,target;
+  if(view!=='test')target=0;
+  else if(sel){
+    // opening: the name on the tile that was in focus fades out as the transition starts
+    if(sel.f0){[cx,cy]=sel.f0;target=(sel.cap0||0)*(1-Math.min(1,openV/0.3))}else target=0;
+  }else target=1-Math.min(1,Math.max(0,(fd/P-0.1)/0.35));
+  // the focused tile's image stays caption-free; the sharp text on top fades in and out smoothly
+  capW=sel?(sel.f0?sel.cap0||0:0):target;
+  capShow+=(target-capShow)*0.18;if(Math.abs(target-capShow)<0.004)capShow=target;else dirty=true;
+  if(capShow<=0.004){if(capEl.style.opacity!=='0')capEl.style.opacity=0;return}
+  const [x,y]=cellPos(cx,cy),u=-0.5+44/768,v=0.5-50/768;
   const p=vert(x,y,u,v),a=vert(x,y,-0.5,v),b=vert(x,y,0.5,v),w=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  const name=PROJECTS[projectAt(fx,fy)].name;
+  const name=PROJECTS[projectAt(cx,cy)].name;
   if(name!==capName){capName=name;capEl.textContent=name}
   capEl.style.fontSize=(w*46/768).toFixed(2)+'px';
   capEl.style.transform=`translate(${(W/2+p[0]).toFixed(1)}px,${(H/2+p[1]).toFixed(1)}px) translateY(-.78em)`;
-  capEl.style.opacity=capW.toFixed(3);
+  capEl.style.opacity=capShow.toFixed(3);
 }
 // arrow keys: glide exactly one project over (presses queue up from where the last one is heading)
 function step(dx,dy){
@@ -641,6 +649,7 @@ function updatePortal(){
   portal.style.clipPath=`circle(${R}px at ${x}px ${y}px)`;
 }
 // ---- animation ----
+const smooth01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 const easeInOut=t=>t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2;
 const easeSmooth=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;   // v2: gentler in-out
 function animate(to,dur,done){anim={from:openV,to,t0:performance.now(),dur,done}}
@@ -775,7 +784,7 @@ function openProject(cx,cy){
   const p=projectAt(cx,cy),pr=PROJECTS[p];
   const fx=Math.round(-ox/P),fy=Math.round((-oy-shiftOf(fx)*P)/P);
   const frame=pr.flick&&flickStart&&cx===fx&&cy===fy?Math.floor((performance.now()-flickStart)/FLICK_MS)%pr.imgs.length:0;
-  sel={cx,cy,p,frame,opening:true,clean0:cx===fx&&cy===fy?capW:0};
+  sel={cx,cy,p,frame,opening:true,clean0:cx===fx&&cy===fy?capW:0,f0:cx===fx&&cy===fy?null:[fx,fy],cap0:capW};
   if(mode===2){const t=cellPos(cx,cy);sel.pan=[ox,oy,ox-t[0],oy-t[1]]}
   fill(p,frame);
   cs.hidden=false;cs.scrollTop=0;
@@ -807,8 +816,11 @@ function closeProject(){
       const q=cellPos(best.c[0],best.c[1]);ox-=q[0];oy-=q[1]; // bring it to the centre so it has somewhere sensible to land
       sel={cx:best.c[0],cy:best.c[1],p:cur,frame:sel.frame};
     }
-    sel.opening=false;sel.pan=null;
-    if(mode===2)sel.clean0=1;   // it lands as the centred tile, which shows no baked caption or shading
+    // always come back to the centre: line the grid up on this project while the page still covers the screen
+    {const q=cellPos(sel.cx,sel.cy);ox-=q[0];oy-=q[1]}
+    vx=vy=0;snapping=false;tween=null;lastFocus=null;
+    sel.opening=false;sel.pan=null;sel.f0=null;
+    sel.clean0=1;   // it lands as the centred tile, which shows no baked caption or shading
     measureHero();
     cs.classList.remove('in');
     setTimeout(()=>{
