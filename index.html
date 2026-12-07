@@ -45,6 +45,7 @@ button{font:inherit;color:inherit}
     <li><button class="test" data-go="test-1-v2"><b>Test 1 · v2</b><span>Lens grid, depth lift</span><i>→</i></button></li>
     <li><button class="test" data-go="test-2-v1"><b>Test 2 · v1</b><span>Faceted globe, wireframe</span><i>→</i></button></li>
     <li><button class="test" data-go="test-2-v2"><b>Test 2 · v2</b><span>Faceted globe, edge fade</span><i>→</i></button></li>
+    <li><button class="test" data-go="test-2-v3"><b>Test 2 · v3</b><span>Faceted globe, avatar menu</span><i>→</i></button></li>
   </ul>
 </section>
 
@@ -75,7 +76,7 @@ button{font:inherit;color:inherit}
   <canvas id="gl"></canvas>
 </main>
 <button class="pill chrome" id="tests">← Tests</button>
-<button id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="about"><i></i><i></i></button>
+<button id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="about"><img class="av" src="img/avatar.png" alt="" width="256" height="256"><i></i><i></i></button>
 
 <style>
 #menu{position:fixed;z-index:46;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center}
@@ -85,6 +86,14 @@ button{font:inherit;color:inherit}
 #menu i:first-child{transform:translateY(-4px)}#menu i:last-child{transform:translateY(4px)}
 #menu[aria-expanded=true] i:first-child{transform:rotate(45deg)}#menu[aria-expanded=true] i:last-child{transform:rotate(-45deg)}
 #menu:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* avatar version: the avatar is the menu icon, and turns into the close cross */
+#menu .av{display:none}
+#menu.avatar{overflow:hidden;width:48px;height:48px}
+#menu.avatar .av{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:translateY(4%) scale(1.06);transition:opacity .3s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+#menu.avatar i{opacity:0;transition:opacity .25s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+#menu.avatar[aria-expanded=true] .av{opacity:0;transform:translateY(4%) scale(.7)}
+#menu.avatar[aria-expanded=true] i{opacity:1}
+#menu.avatar:hover .av{transform:translateY(2%) scale(1.12)}
 #about{position:fixed;inset:0;z-index:44;overflow-y:auto;background:var(--bg);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
 #about.open{opacity:1;visibility:visible;transition:opacity .45s ease}
 #about::before{content:"";position:sticky;top:0;display:block;height:calc(max(12px,env(safe-area-inset-top)) + 64px);margin-bottom:calc(-1 * (max(12px,env(safe-area-inset-top)) + 64px));background:linear-gradient(var(--bg) 60%,rgba(18,18,18,0));z-index:2;pointer-events:none}
@@ -516,7 +525,7 @@ function rectOf(cx,cy){
 // ---- state ----
 let view='home',mode=1,shape=0,variant=1,kbNav=false;
 addEventListener('keydown',()=>kbNav=true,true);addEventListener('pointerdown',()=>kbNav=false,true);
-const VARIANTS={1:{hash:'test-1-v1',mode:1,shape:0},2:{hash:'test-1-v2',mode:2,shape:0},3:{hash:'test-2-v1',mode:2,shape:1,fade:[0.22,0.48]},4:{hash:'test-2-v2',mode:2,shape:1,fade:[0.07,0.42],blur:3.6}};
+const VARIANTS={1:{hash:'test-1-v1',mode:1,shape:0},2:{hash:'test-1-v2',mode:2,shape:0},3:{hash:'test-2-v1',mode:2,shape:1,fade:[0.22,0.48]},4:{hash:'test-2-v2',mode:2,shape:1,fade:[0.07,0.42],blur:3.6},5:{hash:'test-2-v3',mode:2,shape:1,fade:[0.22,0.48],avatar:true}};
 let ox=0,oy=0,vx=0,vy=0,tween=null,pressed=null,flickStart=0,lastFocus=null;
 let snapping=false,wheelT=0,capW=0,capShow=0,capName='';
 let openV=0,anim=null,sel=null,heroRect={x:0,y:0,w:1,h:1,rad:RADIUS},pushed=false,closing=false;
@@ -941,6 +950,7 @@ function showTest(v){
   if(view==='test'&&v===variant)return;
   if(v!==variant){ox=oy=vx=vy=0;lastFocus=null}
   variant=v;mode=VARIANTS[v].mode;shape=VARIANTS[v].shape;size();
+  $('menu').classList.toggle('avatar',!!VARIANTS[v].avatar);
   view='test';document.body.dataset.view='test';dirty=true;
   canvas.classList.remove('intro');void canvas.offsetWidth;canvas.classList.add('intro');
 }
@@ -953,7 +963,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b
 $('tests').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);showHome()};
 function route(){
   const h=location.hash.slice(1);
-  const pm=/^(?:v([1-4])-)?project-(\d+)$/.exec(h);
+  const pm=/^(?:v([1-5])-)?project-(\d+)$/.exec(h);
   const tv=h==='test-1'?1:h==='test-2'?3:+(Object.keys(VARIANTS).find(k=>VARIANTS[k].hash===h)||0);
   if(pm){
     const v=+(pm[1]||1),p=mod(+pm[2]-1,N);
