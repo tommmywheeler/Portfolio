@@ -100,6 +100,9 @@ button{font:inherit;color:inherit}
 #about .ab.swap>*{animation:paneIn .55s cubic-bezier(.2,.8,.2,1) both}
 #about .ab.swap>:nth-child(2){animation-delay:.05s}#about .ab.swap>:nth-child(n+3){animation-delay:.1s}
 @keyframes paneIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.arc-media{position:relative;width:100%;max-width:440px;aspect-ratio:1;margin:0 0 16px;background:#000;overflow:hidden}
+.arc-media>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s ease}
+.arc-media>.on{opacity:1}
 .arc-title{margin:0 0 4px!important}
 .arc-item a.go{color:var(--ink);text-decoration:none}
 .arc-item a.go:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
@@ -158,6 +161,13 @@ button{font:inherit;color:inherit}
     </div>
     <hr>
     <div class="arc-item">
+      <div class="arc-media" id="gtMedia" aria-label="Globetrotter character, levels and postcards">
+        <img class="on" src="img/globetrotter/postcard.jpg" alt="" width="720" height="720">
+        <video src="img/globetrotter/model.mp4" muted playsinline preload="auto" width="720" height="720"></video>
+        <img src="img/globetrotter/flag.jpg" alt="" width="720" height="720" loading="lazy">
+        <video src="img/globetrotter/level.mp4" muted playsinline preload="auto" width="720" height="720"></video>
+        <img src="img/globetrotter/rio.jpg" alt="" width="720" height="720" loading="lazy">
+      </div>
       <p class="ab-item">Globetrotter<span>Experimenting with vibe-coding game design &amp; development</span></p>
       <p>Test your geography game. Drop in anywhere on Earth as Globetrotter, a super-genius traveller, explore your surroundings and plant your flag where you think you’ve landed.</p>
     </div>
@@ -1012,6 +1022,23 @@ $('copyEmail').onclick=async()=>{
 // ---- menu / about ----
 const aboutEl=$('about'),menuEl=$('menu');
 const arcBtn=$('arcBtn');
+// ---- archive: Globetrotter slideshow (images hold, videos play through) ----
+const gt={el:$('gtMedia'),i:0,t:0,run:false};
+gt.items=[...gt.el.children];
+function gtShow(i){
+  clearTimeout(gt.t);
+  const prev=gt.items[gt.i];prev.classList.remove('on');
+  gt.i=(i+gt.items.length)%gt.items.length;const it=gt.items[gt.i];it.classList.add('on');
+  if(it.tagName==='VIDEO'){it.currentTime=0;it.onended=()=>gt.run&&gtShow(gt.i+1);const pr=it.play();pr&&pr.catch(()=>{gt.t=setTimeout(()=>gt.run&&gtShow(gt.i+1),2000)})}
+  else gt.t=setTimeout(()=>gt.run&&gtShow(gt.i+1),1500);
+  if(prev!==it&&prev.tagName==='VIDEO')setTimeout(()=>prev.pause(),450);
+}
+function gtRun(on){
+  if(on===gt.run)return;gt.run=on;clearTimeout(gt.t);
+  if(on)gtShow(gt.i);else gt.items.forEach(v=>v.tagName==='VIDEO'&&v.pause());
+}
+const syncGt=()=>gtRun(aboutEl.classList.contains('open')&&aboutEl.dataset.pane==='archive');
+
 function setPane(p){
   if(aboutEl.dataset.pane===p)return;
   aboutEl.dataset.pane=p;arcBtn.setAttribute('aria-pressed',p==='archive');
@@ -1019,11 +1046,12 @@ function setPane(p){
   aboutEl.scrollTop=0;
   aboutEl.querySelectorAll('.ab').forEach(el=>{el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')});
 }
-arcBtn.onclick=()=>setPane(aboutEl.dataset.pane==='archive'?'about':'archive');
+arcBtn.onclick=()=>{setPane(aboutEl.dataset.pane==='archive'?'about':'archive');syncGt()};
 function setAbout(open){
   if(open){aboutEl.dataset.pane='about';arcBtn.setAttribute('aria-pressed','false');aboutEl.querySelectorAll('.ab').forEach(el=>el.classList.remove('swap'))}
   arcBtn.tabIndex=open?0:-1;
   aboutEl.classList.toggle('open',open);aboutEl.setAttribute('aria-hidden',!open);
+  syncGt();
   menuEl.setAttribute('aria-expanded',open);menuEl.setAttribute('aria-label',open?'Close menu':'Open menu');
   if(open){aboutEl.scrollTop=0;logoEl.style.opacity='';}else fadeLogo();
 }
