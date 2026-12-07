@@ -808,6 +808,7 @@ function closeProject(){
       sel={cx:best.c[0],cy:best.c[1],p:cur,frame:sel.frame};
     }
     sel.opening=false;sel.pan=null;
+    if(mode===2)sel.clean0=1;   // it lands as the centred tile, which shows no baked caption or shading
     measureHero();
     cs.classList.remove('in');
     setTimeout(()=>{
