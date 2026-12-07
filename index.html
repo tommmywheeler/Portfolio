@@ -87,23 +87,20 @@ button{font:inherit;color:inherit}
 .ab>*{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
 #about.open .ab>*{opacity:1;transform:none}
 #about.open .ab>:nth-child(2){transition-delay:.06s}#about.open .ab>:nth-child(3){transition-delay:.12s}
-.ab-top{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--gap)*1.5)}
-@media(min-width:760px){.ab-top{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:calc(var(--gap)*2.5);align-items:start}}
-.ab-photo{aspect-ratio:4/5;border-radius:14px;background:linear-gradient(160deg,#2b2b2b,#1a1a1a);display:grid;place-items:end start;padding:16px;color:var(--mute);font-size:14px;max-width:420px}
-.ab h1{font-size:clamp(44px,11vw,72px);line-height:1;font-weight:300;letter-spacing:-.03em;margin:0 0 var(--gap)}
+.ab{max-width:680px}
+.ab-top{display:block}
+.ab-photo{display:block;width:clamp(96px,22vw,132px);height:auto;aspect-ratio:1;border-radius:50%;object-fit:cover;margin:0 0 calc(var(--gap)*1.5)}
 .ab p{margin:0 0 var(--gap);max-width:62ch}
-.ab hr{border:0;border-top:1px solid rgba(242,240,236,.18);margin:calc(var(--gap)*2.5) 0 calc(var(--gap)*1.5)}
-.ab-role{display:flex;justify-content:space-between;gap:16px;align-items:baseline;margin:0 0 calc(var(--gap)*.75)}
-.ab-role b{font-weight:400;font-size:clamp(22px,4.5vw,28px);letter-spacing:-.01em}
-.ab-role span{color:var(--mute);font-size:15px;white-space:nowrap}
-.ab ul{list-style:none;margin:0;padding:0;columns:2 220px;column-gap:24px;font-size:15px;line-height:1.9;color:var(--mute)}
+.ab hr{border:0;border-top:1px solid rgba(242,240,236,.18);margin:calc(var(--gap)*1.5) 0 var(--gap)}
+.ab-role{display:flex;justify-content:space-between;gap:16px;margin:0 0 calc(var(--gap)*.5)!important}
+.ab-role .yrs{color:var(--mute)}
+.ab-cos{font-size:15px;color:var(--mute)}
 </style>
 <section id="about" aria-label="About" aria-hidden="true">
   <div class="ab">
     <div class="ab-top">
-      <div class="ab-photo" role="img" aria-label="Photo of Thomas">Photo</div>
+      <img class="ab-photo" src="img/thomas.jpg" alt="Thomas Wheeler" width="480" height="480">
       <div>
-        <h1>About me</h1>
         <p>I'm Thomas, a designer who works across brand identity, packaging, motion and digital. I like building systems that feel simple from the outside and hold up under real use, from a logo on a phone screen to a sign on the side of a building.</p>
         <p>Most of my work starts with listening: understanding what a business is really trying to say, then finding the clearest, most characterful way to say it. I care about type, colour and the small details that make something feel considered, and I'm happiest when an idea carries through every touchpoint.</p>
         <p>Outside client work I make small tools and experiments, like this site, to explore how interfaces can feel more playful and tactile. I'm always open to new projects and collaborations, so feel free to get in touch.</p>
@@ -111,16 +108,8 @@ button{font:inherit;color:inherit}
     </div>
     <hr>
     <div>
-      <div class="ab-role"><b>Studio Noel</b><span>2023–2026</span></div>
-      <ul>
-        <li>Imperial College London</li>
-        <li>Natural History Museum</li>
-        <li>Centrepoint</li>
-        <li>Start Network</li>
-        <li>Digital Catapult</li>
-        <li>DK</li>
-        <li>Imperial War Museums</li>
-      </ul>
+      <p class="ab-role"><span>Studio Noel</span><span class="yrs">2023–2026</span></p>
+      <p class="ab-cos">Imperial College London, Natural History Museum, Centrepoint, Start Network, Digital Catapult, DK, Imperial War Museums</p>
     </div>
   </div>
 </section>
