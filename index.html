@@ -171,7 +171,7 @@ const STAGGER=true;   // offset every other column by half a tile (Test 1)
 const FACE=0.5;       // how much the globe turns per face (radians). Higher = more tilt between faces
 const CAM=2.2;        // camera distance in globe radii. Lower = stronger perspective
 const INSET=0.88;     // thumbnail size inside its face (used for the lift)
-const MARGIN=0.055;   // Test 2: visual gap around each thumbnail, as a share of its face's on-screen size
+const MARGIN=0.055;   // Test 2: gap around each thumbnail, as a share of the centre face (same pixels on every face)
 const FACE_W=0.8;     // centre face width as a fraction of the screen's short side
 const LINE=0.5;       // wireframe brightness
 const DOTS=72;        // dots along each face edge
@@ -375,7 +375,7 @@ if(gl){
 }
 
 // ---- layout ----
-let W,H,S,P,A,AX,AY,reach,dpr,R3=1000,FOC=1,K0=1;
+let W,H,S,P,A,AX,AY,reach,dpr,R3=1000,FOC=1,K0=1,MPX=20;
 function size(){
   W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
@@ -389,6 +389,7 @@ function size(){
     P=FACE*R3;S=P*INSET;
     FOC=1;const w0=PR3(G3(P/2,0))[0]-PR3(G3(-P/2,0))[0];FOC=FACE_W*Math.min(W,H)/w0;
     K0=PR3(G3(1,0))[0];
+    MPX=MARGIN*FACE_W*Math.min(W,H);   // the centre face's gap, in pixels, used on every face
     reach=1.45*R3*1.42+P;
   }
   dirty=true;
@@ -566,12 +567,12 @@ addEventListener('keydown',e=>{
 });
 
 // Test 2: even-looking gaps. Measure the face on screen; give far (shrunk) sides more room in face units
-// so every side's gap ends up the same number of pixels, in proportion to the face's size.
+// so every side of every face shows the same pixel gap as the centre face.
 function faceMargins(x,y){
   const h=P/2,a=lens(x-h,y-h),b=lens(x+h,y-h),c=lens(x-h,y+h),d=lens(x+h,y+h);
   const L=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1])+1e-3;
-  const wT=L(a,b),wB=L(c,d),hL=L(a,c),hR=L(b,d),wA=(wT+wB)/2,hA=(hL+hR)/2,M=MARGIN*(wA+hA)/2;
-  const cl=v=>Math.min(0.3,v);
+  const wT=L(a,b),wB=L(c,d),hL=L(a,c),hR=L(b,d),wA=(wT+wB)/2,hA=(hL+hR)/2,M=MPX; // same pixel gap on every face
+  const cl=v=>Math.min(0.22,v);
   return[cl(M/(wA*hL/hA)),cl(M/(wA*hR/hA)),cl(M/(hA*wT/wA)),cl(M/(hA*wB/wA))];
 }
 // the focused project's name as real text, pinned to its tile's bottom-left so it stays sharp
