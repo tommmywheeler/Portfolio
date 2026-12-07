@@ -47,6 +47,7 @@ button{font:inherit;color:inherit}
     <li><button class="test" data-go="test-1-v2"><b>Test 1 · v2</b><span>Lens grid, depth lift</span><i>→</i></button></li>
     <li><button class="test" data-go="test-2-v1"><b>Test 2 · v1</b><span>Faceted globe, wireframe</span><i>→</i></button></li>
     <li><button class="test" data-go="test-2-v2"><b>Test 2 · v2</b><span>Faceted globe, edge fade</span><i>→</i></button></li>
+    <li><button class="test" data-go="test-2-v3"><b>Test 2 · v3</b><span>Faceted globe, reacts to your cursor</span><i>→</i></button></li>
   </ul>
 </section>
 
@@ -60,11 +61,12 @@ button{font:inherit;color:inherit}
 @keyframes in{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
 .chrome{position:fixed;z-index:5;transition:opacity .4s}
 .chrome.away{opacity:0;pointer-events:none}
+#tests{left:12px;bottom:max(12px,env(safe-area-inset-bottom));min-height:36px;padding:0 14px;font-size:14px;color:var(--ink)}
 #logo{z-index:47;transition:opacity .15s;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(96px,26vw,150px);margin-top:6px;display:block;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 1px 10px rgba(0,0,0,.5))}
 #logo img{display:block;width:100%;height:auto}
 #logo:focus-visible{outline:2px solid var(--ink);outline-offset:6px;border-radius:6px}
 /* one shared glass style for every floating button */
-#cs .pill,#menu{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#tests,#cs .pill,#menu{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #hint{left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;padding:10px 18px;border-radius:999px;background:rgba(30,30,30,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:14px;pointer-events:none}
 #portal{position:fixed;inset:0;background:var(--deep,#000);clip-path:circle(0 at 50% 50%);visibility:hidden}
 #cap{position:fixed;left:0;top:0;z-index:4;pointer-events:none;color:#fff;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:-.01em;opacity:0;text-shadow:0 1px 14px rgba(0,0,0,.4);will-change:transform,opacity}
@@ -193,6 +195,7 @@ button{font:inherit;color:inherit}
     </div>
   </div>
 </section>
+<button class="pill chrome" id="tests" aria-label="All tests">Tests</button>
 <a id="logo" class="chrome" href="#" aria-label="Thomas, back to projects"><img src="img/logo.png" alt="" width="633" height="138" decoding="async"></a>
 <div id="cap" aria-hidden="true"></div>
 <div class="chrome" id="hint">Drag to explore · tap a project</div>
@@ -353,21 +356,32 @@ const VS=`#version 300 es
 in vec2 a;
 uniform vec2 uC; uniform float uS; uniform float uA; uniform vec2 uAv; uniform vec2 uRes; uniform float uM; uniform float uCurve;
 uniform float uOpen; uniform float uSel; uniform vec4 uHero; uniform vec2 uSelC; uniform float uMode; uniform float uKind; uniform vec4 uRect; uniform float uBend; uniform float uTilt; uniform float uWarp; uniform vec2 uWinC;
+uniform vec2 uRot; uniform vec3 uPop;
 uniform float uShape; uniform float uPitch; uniform float uR3; uniform float uCam; uniform float uF; uniform float uSpin; uniform vec4 uMarg; uniform vec2 uFade;
-out vec2 vUv; out float vR; out vec2 vD;
+out vec2 vUv; out float vR; out vec2 vD; out float vLit;
 vec2 L(vec2 p){float r=length(p);if(r<1e-4)return p*uM;return p*(uA*tanh(uM*r/uA)/r);}
 // Test 2: flat grid point -> point on the globe (grid lines become great circles, so faces stay flat squares)
 vec3 G(vec2 p){vec2 t=tan(clamp(p/uR3,-1.45,1.45));return normalize(vec3(t,1.0))*uR3;}
 vec2 PR(vec3 P){return P.xy*uF/(uCam-P.z);}
+// v3: the whole globe turns a little toward the pointer
+vec3 RT(vec3 p){float c=cos(uRot.x),s=sin(uRot.x);p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);c=cos(uRot.y);s=sin(uRot.y);return vec3(p.x,p.y*c+p.z*s,-p.y*s+p.z*c);}
 void main(){
-  vec2 st=a+0.5;
+  vec2 st=a+0.5;vLit=1.0;
   vec2 q;float r;
   if(uShape>0.5){
     float hh=uPitch*0.5;
-    vec3 g00=G(uC+vec2(-hh,-hh)),g10=G(uC+vec2(hh,-hh)),g01=G(uC+vec2(-hh,hh)),g11=G(uC+vec2(hh,hh));
+    vec3 g00=RT(G(uC+vec2(-hh,-hh))),g10=RT(G(uC+vec2(hh,-hh))),g01=RT(G(uC+vec2(-hh,hh))),g11=RT(G(uC+vec2(hh,hh)));
     // the lifted image starts as exactly the thumbnail the grid draws: the face minus its per-side gaps
     vec2 fs=uKind>0.5?mix(uMarg.xz,vec2(1.0)-uMarg.yw,st):st;
     vec3 P3=mix(mix(g00,g10,fs.x),mix(g01,g11,fs.x),fs.y);
+    if(uPop.z>0.0001){
+      // faces near the pointer lift off the globe toward you
+      vec2 qc=PR(RT(G(uC)));float sg=0.3*min(uRes.x,uRes.y);
+      P3*=1.0+uPop.z*exp(-dot(qc-uPop.xy,qc-uPop.xy)/(2.0*sg*sg));
+      // and a light that follows the pointer shades each face by which way it faces
+      vec3 n=normalize(RT(G(uC))),Ld=normalize(vec3(uPop.xy/min(uRes.x,uRes.y)*1.4,1.0));
+      vLit=mix(1.0,0.62+0.48*max(dot(n,Ld),0.0),clamp(uPop.z/0.06,0.0,1.0));
+    }
     q=PR(P3);
     float ang=acos(clamp(normalize(P3).z,-1.0,1.0))/1.5708;
     r=clamp((ang-uFade.x)/uFade.y,0.0,1.0);   // where the fade toward the edges begins, and how quickly
@@ -418,7 +432,7 @@ void main(){
 }`;
 const FS=`#version 300 es
 precision highp float;
-in vec2 vUv; in float vR; in vec2 vD;
+in vec2 vUv; in float vR; in vec2 vD; in float vLit;
 uniform sampler2D uT; uniform float uIdx; uniform vec2 uGrid; uniform float uRad; uniform float uDim;
 uniform float uBlur; uniform float uT0; uniform float uOpen; uniform float uSel; uniform float uClean; uniform float uCleanOff; uniform vec2 uCrop; uniform float uMode; uniform float uKind; uniform float uWarp; uniform vec3 uDeep; uniform vec3 uRim; uniform float uGlow; uniform float uShape; uniform float uInset; uniform float uLine; uniform float uDots; uniform float uDotR; uniform vec4 uMarg; uniform vec4 uDN; uniform float uShade; uniform float uShadeH;
 out vec4 o;
@@ -469,6 +483,7 @@ void main(){
   c*=uDim;
   if(uShade>0.0){float t=clamp(fuv.y/uShadeH,0.0,1.0);c*=1.0-uShade*0.3*(1.0-t)*(1.0-t);}   // matches the header's top shade
   if(v2)c*=1.0-0.35*other;                   // receding tiles dim as they fall back
+  c*=vLit;
   o=vec4(c*al,al);
   if(uShape>0.5&&uKind<0.5){                  // white wireframe along the face edges
     // dotted wireframe: a fixed number of round dots per edge, so neighbouring faces line up
@@ -488,7 +503,7 @@ let prog,loc={},tex,vcount;
 if(gl){
   const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
   prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
-  ['uC','uS','uA','uAv','uRes','uM','uCurve','uOpen','uSel','uHero','uSelC','uT','uIdx','uGrid','uRad','uDim','uBlur','uT0','uClean','uCleanOff','uMode','uKind','uRect','uBend','uTilt','uWarp','uWinC','uCrop','uDeep','uRim','uGlow','uShape','uPitch','uR3','uCam','uF','uInset','uLine','uSpin','uFade','uDots','uDotR','uMarg','uDN','uShade','uShadeH'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
+  ['uC','uS','uA','uAv','uRes','uM','uCurve','uOpen','uSel','uHero','uSelC','uT','uIdx','uGrid','uRad','uDim','uBlur','uT0','uClean','uCleanOff','uMode','uKind','uRect','uBend','uTilt','uWarp','uWinC','uCrop','uDeep','uRim','uGlow','uShape','uPitch','uR3','uCam','uF','uInset','uLine','uSpin','uFade','uDots','uDotR','uMarg','uDN','uShade','uShadeH','uRot','uPop'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
   const D=24,v=[];
   for(let j=0;j<D;j++)for(let i=0;i<D;i++){
     const x0=i/D-.5,x1=(i+1)/D-.5,y0=j/D-.5,y1=(j+1)/D-.5;
@@ -536,13 +551,18 @@ function size(){
 }
 const G3=(x,y)=>{const c=v=>Math.max(-1.45,Math.min(1.45,v));const tx=Math.tan(c(x/R3)),ty=Math.tan(c(y/R3)),n=Math.hypot(tx,ty,1);return[tx/n*R3,ty/n*R3,R3/n]};
 const PR3=p=>{const z=CAM*R3-p[2];return[p[0]*FOC/z,p[1]*FOC/z]};
-const lens=(x,y)=>shape?PR3(G3(x,y)):lens0(x,y);
+const TL={x:0,y:0,tx:0,ty:0,mx:0,my:0,sx:0,sy:0,p:0,tp:0,on:false};
+const TILT_X=0.17,TILT_Y=0.13,POP=0.06; // v3: max turn toward the pointer (radians) and how far nearby faces lift
+const ROT=p=>{if(!TL.x&&!TL.y)return p;let c=Math.cos(TL.x),s=Math.sin(TL.x);const x=p[0]*c+p[2]*s,z=-p[0]*s+p[2]*c;c=Math.cos(TL.y);s=Math.sin(TL.y);return[x,p[1]*c+z*s,-p[1]*s+z*c]};
+const UNROT=p=>{if(!TL.x&&!TL.y)return p;let c=Math.cos(-TL.y),s=Math.sin(-TL.y);const y=p[1]*c+p[2]*s,z=-p[1]*s+p[2]*c;c=Math.cos(-TL.x);s=Math.sin(-TL.x);return[p[0]*c+z*s,y,-p[0]*s+z*c]};
+const lens=(x,y)=>shape?PR3(ROT(G3(x,y))):lens0(x,y);
 const unlens=(x,y)=>shape?unlens3(x,y):unlens0(x,y);
 // screen -> globe -> flat grid: cast a ray from the camera and hit the sphere
 function unlens3(sx,sy){
-  const u=sx/FOC,v=sy/FOC,C=CAM*R3,qa=u*u+v*v+1,disc=C*C-qa*(C*C-R3*R3);
+  const C=CAM*R3,O=UNROT([0,0,C]),D=UNROT([sx/FOC,sy/FOC,-1]);
+  const qa=D[0]*D[0]+D[1]*D[1]+D[2]*D[2],qb=O[0]*D[0]+O[1]*D[1]+O[2]*D[2],qc=O[0]*O[0]+O[1]*O[1]+O[2]*O[2]-R3*R3,disc=qb*qb-qa*qc;
   if(disc<0)return null;
-  const t=(C-Math.sqrt(disc))/qa,X=t*u,Y=t*v,Z=C-t;
+  const t=(-qb-Math.sqrt(disc))/qa,X=O[0]+t*D[0],Y=O[1]+t*D[1],Z=O[2]+t*D[2];
   if(Z<=R3*0.12)return null;
   return[Math.atan(X/Z)*R3,Math.atan(Y/Z)*R3];
 }
@@ -574,7 +594,7 @@ function rectOf(cx,cy){
 // ---- state ----
 let view='home',mode=1,shape=0,variant=1,kbNav=false;
 addEventListener('keydown',()=>kbNav=true,true);addEventListener('pointerdown',()=>kbNav=false,true);
-const VARIANTS={1:{hash:'test-1-v1',mode:1,shape:0},2:{hash:'test-1-v2',mode:2,shape:0},3:{hash:'test-2-v1',mode:2,shape:1,fade:[0.22,0.48]},4:{hash:'test-2-v2',mode:2,shape:1,fade:[0.07,0.42],blur:3.6}};
+const VARIANTS={1:{hash:'test-1-v1',mode:1,shape:0},2:{hash:'test-1-v2',mode:2,shape:0},3:{hash:'test-2-v1',mode:2,shape:1,fade:[0.22,0.48]},4:{hash:'test-2-v2',mode:2,shape:1,fade:[0.07,0.42],blur:3.6},5:{hash:'test-2-v3',mode:2,shape:1,fade:[0.22,0.48],tilt3d:true}};
 let ox=0,oy=0,vx=0,vy=0,tween=null,pressed=null,flickStart=0,lastFocus=null;
 let snapping=false,wheelT=0,capW=0,capShow=0,capName='';
 let openV=0,anim=null,sel=null,heroRect={x:0,y:0,w:1,h:1,rad:RADIUS},pushed=false,closing=false;
@@ -595,6 +615,7 @@ function render(){
   if(!gl)return;
   gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   {const vv=VARIANTS[variant];gl.uniform2f(loc.uFade,...(vv.fade||[0.22,0.48]));gl.uniform1f(loc.uBlur,vv.blur||BLUR)}
+  gl.uniform2f(loc.uRot,TL.x,TL.y);gl.uniform3f(loc.uPop,TL.sx,TL.sy,TL.p*POP);
   gl.uniform1f(loc.uShape,shape);gl.uniform1f(loc.uPitch,P);gl.uniform1f(loc.uR3,R3);gl.uniform1f(loc.uCam,CAM*R3);gl.uniform1f(loc.uF,FOC);gl.uniform1f(loc.uInset,shape?INSET:1);gl.uniform1f(loc.uLine,LINE);gl.uniform1f(loc.uDotR,DOT_R*dpr);
   gl.uniform2f(loc.uRes,W,H);gl.uniform1f(loc.uS,S);gl.uniform1f(loc.uA,A);gl.uniform2f(loc.uAv,AX,AY);
   gl.uniform1f(loc.uOpen,mode===2&&sel?v2g():openV);gl.uniform1f(loc.uShade,0);gl.uniform1f(loc.uMode,mode);gl.uniform2f(loc.uCrop,1,1);gl.uniform1f(loc.uKind,0);
@@ -684,6 +705,15 @@ stage.addEventListener('pointerdown',e=>{
   down={cell:pressed};last={x:e.clientX,y:e.clientY,t:performance.now()};
   stage.classList.add('drag');
 });
+addEventListener('pointermove',e=>{
+  if(!TL.on)return;
+  if(e.pointerType!=='mouse'&&!down)return;
+  TL.tx=Math.max(-1,Math.min(1,e.clientX/W*2-1));TL.ty=Math.max(-1,Math.min(1,e.clientY/H*2-1));
+  TL.mx=e.clientX-W/2;TL.my=e.clientY-H/2;TL.tp=1;
+},{passive:true});
+const tiltOff=()=>{TL.tx=TL.ty=0;TL.tp=0};
+document.addEventListener('pointerleave',tiltOff);document.documentElement.addEventListener('mouseleave',tiltOff);
+addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')tiltOff()});addEventListener('blur',tiltOff);
 stage.addEventListener('pointermove',e=>{
   if(!down)return;
   const now=performance.now(),dx=e.clientX-last.x,dy=e.clientY-last.y,dt=Math.max(1,now-last.t);
@@ -814,6 +844,13 @@ function loop(){
       else{snapping=true;vx=(vx+dx*SNAP)*SNAP_DAMP;vy=(vy+dy*SNAP)*SNAP_DAMP;ox+=vx;oy+=vy;dirty=true}
     }
   }
+  {// v3 pointer tilt: ease toward the target, back to flat while a project is open
+    const live=TL.on&&!sel&&view==='test',k=0.075;
+    const tx=live?TL.tx*TILT_X:0,ty=live?TL.ty*TILT_Y:0,tp=live?TL.tp:0;
+    const nx=TL.x+(tx-TL.x)*k,ny=TL.y+(ty-TL.y)*k,np=TL.p+(tp-TL.p)*k;
+    TL.sx+=(TL.mx-TL.sx)*0.15;TL.sy+=(TL.my-TL.sy)*0.15;
+    if(Math.abs(nx-TL.x)+Math.abs(ny-TL.y)+Math.abs(np-TL.p)>1e-6||(TL.p>0.001&&Math.abs(TL.mx-TL.sx)+Math.abs(TL.my-TL.sy)>0.3)){TL.x=Math.abs(nx)<1e-5?0:nx;TL.y=Math.abs(ny)<1e-5?0:ny;TL.p=np<1e-4?0:np;dirty=true}
+  }
   updatePortal();
   if(view==='test'&&(dirty||flickStart)){dirty=false;render()}
   requestAnimationFrame(loop);
@@ -925,7 +962,7 @@ function fadeLogo(){
 }
 cs.addEventListener('scroll',fadeLogo,{passive:true});
 addEventListener('resize',fadeLogo);
-function chrome(on){if(on)logoEl.style.opacity='';csUp=!on;syncArc();if(!on)hint.classList.add('away')}
+function chrome(on){if(on)logoEl.style.opacity='';csUp=!on;$('tests').classList.toggle('away',!on);syncArc();if(!on)hint.classList.add('away')}
 let csUp=false;var arcReady;
 function syncArc(){if(!arcReady)return;arcBtn.classList.toggle('away',csUp&&!aboutEl.classList.contains('open'));syncNudge()}
 
@@ -1000,7 +1037,7 @@ $('close').onclick=()=>{if(pushed){pushed=false;history.back()}else{history.repl
 function showTest(v){
   if(view==='test'&&v===variant)return;
   if(v!==variant){ox=oy=vx=vy=0;lastFocus=null}
-  variant=v;mode=VARIANTS[v].mode;shape=VARIANTS[v].shape;size();
+  variant=v;mode=VARIANTS[v].mode;shape=VARIANTS[v].shape;TL.on=!!VARIANTS[v].tilt3d;TL.x=TL.y=TL.p=0;TL.tx=TL.ty=TL.tp=0;size();
   view='test';document.body.dataset.view='test';dirty=true;syncArc();
   canvas.classList.remove('intro');void canvas.offsetWidth;canvas.classList.add('intro');
 }
@@ -1012,7 +1049,7 @@ function showHome(){
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.go});
 function route(){
   const h=location.hash.slice(1);
-  const pm=/^(?:v([1-4])-)?project-(\d+)$/.exec(h);
+  const pm=/^(?:v([1-5])-)?project-(\d+)$/.exec(h);
   const tv=h==='test-1'?1:h==='test-2'?3:+(Object.keys(VARIANTS).find(k=>VARIANTS[k].hash===h)||0);
   if(pm){
     const v=+(pm[1]||1),p=mod(+pm[2]-1,N);
@@ -1042,6 +1079,7 @@ $('copyEmail').onclick=async()=>{
 };
 // ---- menu / about ----
 const aboutEl=$('about'),menuEl=$('menu');
+$('tests').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);showHome()};
 const arcBtn=$('arcBtn');var arcReady=true;
 // ---- archive: Globetrotter slideshow (images hold, videos play through) ----
 const gt={el:$('gtMedia'),i:0,t:0,run:false};
