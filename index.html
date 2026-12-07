@@ -57,7 +57,7 @@ button{font:inherit;color:inherit}
 @keyframes in{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
 .chrome{position:fixed;z-index:5;transition:opacity .4s}
 .chrome.away{opacity:0;pointer-events:none}
-#logo{z-index:25;transition:opacity .15s;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(96px,26vw,150px);height:auto;margin-top:6px;pointer-events:none;filter:drop-shadow(0 1px 10px rgba(0,0,0,.5))}
+#logo{z-index:47;transition:opacity .15s;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(96px,26vw,150px);height:auto;margin-top:6px;pointer-events:none;filter:drop-shadow(0 1px 10px rgba(0,0,0,.5))}
 #tests{top:max(12px,env(safe-area-inset-top));left:12px;background:rgba(30,30,30,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 #hint{left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;padding:10px 18px;border-radius:999px;background:rgba(30,30,30,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:14px;pointer-events:none}
 #portal{position:fixed;inset:0;background:var(--deep,#000);clip-path:circle(0 at 50% 50%);visibility:hidden}
@@ -70,6 +70,60 @@ button{font:inherit;color:inherit}
   <canvas id="gl"></canvas>
 </main>
 <button class="pill chrome" id="tests">← Tests</button>
+<button id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="about"><i></i><i></i></button>
+
+<style>
+#menu{position:fixed;z-index:46;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border:0;border-radius:999px;background:rgba(30,30,30,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;display:grid;place-items:center}
+[data-view=home] #menu{display:none}
+#cs.vis~#menu,#menu{margin-top:2px}
+#menu i{position:absolute;left:13px;right:13px;height:1.5px;background:var(--ink);border-radius:2px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#menu i:first-child{transform:translateY(-4px)}#menu i:last-child{transform:translateY(4px)}
+#menu[aria-expanded=true] i:first-child{transform:rotate(45deg)}#menu[aria-expanded=true] i:last-child{transform:rotate(-45deg)}
+#menu:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#about{position:fixed;inset:0;z-index:44;overflow-y:auto;background:var(--bg);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+#about.open{opacity:1;visibility:visible;transition:opacity .45s ease}
+#about::before{content:"";position:sticky;top:0;display:block;height:calc(max(12px,env(safe-area-inset-top)) + 64px);margin-bottom:calc(-1 * (max(12px,env(safe-area-inset-top)) + 64px));background:linear-gradient(var(--bg) 60%,rgba(18,18,18,0));z-index:2;pointer-events:none}
+.ab{max-width:980px;margin:0 auto;padding:calc(max(12px,env(safe-area-inset-top)) + 84px) 24px 72px;--gap:24px;font-size:17px;line-height:1.6}
+.ab>*{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+#about.open .ab>*{opacity:1;transform:none}
+#about.open .ab>:nth-child(2){transition-delay:.06s}#about.open .ab>:nth-child(3){transition-delay:.12s}
+.ab-top{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--gap)*1.5)}
+@media(min-width:760px){.ab-top{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:calc(var(--gap)*2.5);align-items:start}}
+.ab-photo{aspect-ratio:4/5;border-radius:14px;background:linear-gradient(160deg,#2b2b2b,#1a1a1a);display:grid;place-items:end start;padding:16px;color:var(--mute);font-size:14px;max-width:420px}
+.ab h1{font-size:clamp(44px,11vw,72px);line-height:1;font-weight:300;letter-spacing:-.03em;margin:0 0 var(--gap)}
+.ab p{margin:0 0 var(--gap);max-width:62ch}
+.ab hr{border:0;border-top:1px solid rgba(242,240,236,.18);margin:calc(var(--gap)*2.5) 0 calc(var(--gap)*1.5)}
+.ab-role{display:flex;justify-content:space-between;gap:16px;align-items:baseline;margin:0 0 calc(var(--gap)*.75)}
+.ab-role b{font-weight:400;font-size:clamp(22px,4.5vw,28px);letter-spacing:-.01em}
+.ab-role span{color:var(--mute);font-size:15px;white-space:nowrap}
+.ab ul{list-style:none;margin:0;padding:0;columns:2 220px;column-gap:24px;font-size:15px;line-height:1.9;color:var(--mute)}
+</style>
+<section id="about" aria-label="About" aria-hidden="true">
+  <div class="ab">
+    <div class="ab-top">
+      <div class="ab-photo" role="img" aria-label="Photo of Thomas">Photo</div>
+      <div>
+        <h1>About me</h1>
+        <p>I'm Thomas, a designer who works across brand identity, packaging, motion and digital. I like building systems that feel simple from the outside and hold up under real use, from a logo on a phone screen to a sign on the side of a building.</p>
+        <p>Most of my work starts with listening: understanding what a business is really trying to say, then finding the clearest, most characterful way to say it. I care about type, colour and the small details that make something feel considered, and I'm happiest when an idea carries through every touchpoint.</p>
+        <p>Outside client work I make small tools and experiments, like this site, to explore how interfaces can feel more playful and tactile. I'm always open to new projects and collaborations, so feel free to get in touch.</p>
+      </div>
+    </div>
+    <hr>
+    <div>
+      <div class="ab-role"><b>Studio Noel</b><span>2023–2026</span></div>
+      <ul>
+        <li>Imperial College London</li>
+        <li>Natural History Museum</li>
+        <li>Centrepoint</li>
+        <li>Start Network</li>
+        <li>Digital Catapult</li>
+        <li>DK</li>
+        <li>Imperial War Museums</li>
+      </ul>
+    </div>
+  </div>
+</section>
 <img id="logo" class="chrome" src="img/logo.png" alt="Thomas" width="633" height="138" decoding="async">
 <div id="cap" aria-hidden="true"></div>
 <div class="chrome" id="hint">Drag to explore · tap a project</div>
@@ -136,7 +190,6 @@ button{font:inherit;color:inherit}
 <article id="cs" hidden aria-modal="true" role="dialog" aria-labelledby="cs-title">
   <div class="cs-bar">
     <button class="pill" id="close">← Back</button>
-    <button class="pill" id="next">Next →</button>
   </div>
   <div class="cs-in">
     <div class="hero" id="hero"><img id="hero-img" alt=""></div>
@@ -574,7 +627,7 @@ stage.addEventListener('pointerup',up);
 stage.addEventListener('pointercancel',up);
 stage.addEventListener('wheel',e=>{e.preventDefault();if(busy())return;tween=null;wheelT=performance.now();snapping=false;ox-=e.deltaX/(shape?K0:1);oy-=e.deltaY/(shape?K0:1);vx=vy=0;dirty=true;hint.classList.add('away')},{passive:false});
 addEventListener('keydown',e=>{
-  if(view!=='test')return;
+  if(view!=='test'||aboutEl.classList.contains('open'))return;
   if(sel){if(e.key==='Escape')$('close').click();return}
   const m={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
   if(m){e.preventDefault();step(-m[0],-m[1]);hint.classList.add('away')}
@@ -842,13 +895,6 @@ function closeProject(){
   }else go();
 }
 $('close').onclick=()=>{if(pushed){pushed=false;history.back()}else{history.replaceState(null,'','#'+VARIANTS[variant].hash);closeProject()}};
-$('next').onclick=()=>{
-  if(!sel||closing)return;
-  const p=mod(sel.p+1,N);sel.p=p;sel.frame=0;
-  cs.classList.remove('in');cs.classList.add('swap');
-  setTimeout(()=>{fill(p,0);cs.scrollTop=0;fadeLogo();cs.classList.remove('swap');cs.classList.add('in')},260);
-  history.replaceState(null,'','#v'+variant+'-project-'+(p+1));
-};
 
 // ---- views ----
 function showTest(v){
@@ -859,6 +905,7 @@ function showTest(v){
   canvas.classList.remove('intro');void canvas.offsetWidth;canvas.classList.add('intro');
 }
 function showHome(){
+  setAbout&&aboutEl&&setAbout(false);
   view='home';document.body.dataset.view='home';
   if(sel){cs.classList.remove('in','vis');cs.hidden=true;sel=null;openV=0;closing=false;anim=null;chrome(true)}
 }
@@ -878,6 +925,15 @@ function route(){
   if(tv){if(sel&&tv===variant){closeProject();return}if(sel)showHome();showTest(tv);return}
   showHome();
 }
+// ---- menu / about ----
+const aboutEl=$('about'),menuEl=$('menu');
+function setAbout(open){
+  aboutEl.classList.toggle('open',open);aboutEl.setAttribute('aria-hidden',!open);
+  menuEl.setAttribute('aria-expanded',open);menuEl.setAttribute('aria-label',open?'Close menu':'Open menu');
+  if(open){aboutEl.scrollTop=0;logoEl.style.opacity='';}else fadeLogo();
+}
+menuEl.onclick=()=>setAbout(!aboutEl.classList.contains('open'));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&aboutEl.classList.contains('open')){e.stopImmediatePropagation();setAbout(false)}},true);
 addEventListener('hashchange',route);
 addEventListener('resize',()=>{size();if(sel&&!anim){measureHero()}});
 size();route();requestAnimationFrame(loop);
