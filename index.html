@@ -78,7 +78,7 @@ button{font:inherit;color:inherit}
 </main>
 <button class="pill chrome ico" id="tests" aria-label="Back to tests"><svg class="arr" viewBox="0 0 18 18" aria-hidden="true"><path d="M16 9H2.5M8 3.5L2.5 9 8 14.5"/></svg></button>
 <button id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="about"><i></i><i></i></button>
-<button id="arcBtn" aria-label="Archive" aria-pressed="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.75 5.25h5.9l2 2h8.6v11.5H3.75Z"/></svg></button>
+<button id="arcBtn" aria-label="Archive" aria-pressed="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.75 5.25h5.9l2 2h8.6v11.5H3.75Z"/></svg><span class="tip" aria-hidden="true">Archive</span></button>
 
 <style>
 #menu{position:fixed;z-index:46;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center}
@@ -91,6 +91,13 @@ button{font:inherit;color:inherit}
 #arcBtn{position:fixed;z-index:46;top:calc(max(12px,env(safe-area-inset-top)) + 56px);right:12px;width:44px;height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center;opacity:0;transform:translateY(-14px) scale(.85);pointer-events:none;transition:opacity .3s ease,transform .45s cubic-bezier(.2,.8,.2,1),background .25s}
 #arcBtn svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
 #menu[aria-expanded=true]~#arcBtn{opacity:1;transform:none;pointer-events:auto;transition-delay:.06s,.06s,0s}
+#arcBtn .tip{position:absolute;right:calc(100% + 10px);top:50%;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);font-size:14px;line-height:1;white-space:nowrap;opacity:0;transform:translate(8px,-50%);transition:opacity .4s ease,transform .5s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+#arcBtn.nudge .tip{opacity:1;transform:translate(0,-50%)}
+#arcBtn::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 0 rgba(242,240,236,.45);opacity:0;pointer-events:none}
+#arcBtn.nudge::after{animation:arcPulse 1.8s ease-out 3}
+#arcBtn.nudge{background:rgba(255,255,255,.22)}
+@keyframes arcPulse{0%{opacity:1;box-shadow:0 0 0 0 rgba(242,240,236,.45)}100%{opacity:0;box-shadow:0 0 0 14px rgba(242,240,236,0)}}
+@media (prefers-reduced-motion:reduce){#arcBtn.nudge::after{animation:none}}
 #arcBtn[aria-pressed=true]{background:rgba(255,255,255,.26)}
 #arcBtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 [data-view=home] #arcBtn{display:none}
@@ -1046,6 +1053,14 @@ function gtRun(on){
   if(on)gtShow(gt.i);else gt.items.forEach(v=>v.tagName==='VIDEO'&&v.pause());
 }
 const syncGt=()=>gtRun(aboutEl.classList.contains('open')&&aboutEl.dataset.pane==='archive');
+// after a while on About, highlight the Archive button (until someone has opened it once)
+let nudgeT=0,arcSeen=false;
+function syncNudge(){
+  clearTimeout(nudgeT);arcBtn.classList.remove('nudge');
+  if(!arcSeen&&aboutEl.classList.contains('open')&&aboutEl.dataset.pane!=='archive')
+    nudgeT=setTimeout(()=>arcBtn.classList.add('nudge'),10000);
+}
+
 
 function setPane(p){
   if(aboutEl.dataset.pane===p)return;
@@ -1054,12 +1069,12 @@ function setPane(p){
   aboutEl.scrollTop=0;
   aboutEl.querySelectorAll('.ab').forEach(el=>{el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')});
 }
-arcBtn.onclick=()=>{setPane(aboutEl.dataset.pane==='archive'?'about':'archive');syncGt()};
+arcBtn.onclick=()=>{setPane(aboutEl.dataset.pane==='archive'?'about':'archive');if(aboutEl.dataset.pane==='archive')arcSeen=true;syncGt();syncNudge()};
 function setAbout(open){
   if(open){aboutEl.dataset.pane='about';arcBtn.setAttribute('aria-pressed','false');aboutEl.querySelectorAll('.ab').forEach(el=>el.classList.remove('swap'))}
   arcBtn.tabIndex=open?0:-1;
   aboutEl.classList.toggle('open',open);aboutEl.setAttribute('aria-hidden',!open);
-  syncGt();
+  syncGt();syncNudge();
   menuEl.setAttribute('aria-expanded',open);menuEl.setAttribute('aria-label',open?'Close menu':'Open menu');
   if(open){aboutEl.scrollTop=0;logoEl.style.opacity='';}else fadeLogo();
 }
