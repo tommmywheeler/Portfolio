@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Portfolio tests</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inclusive+Sans:wght@300..700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a quiet lab bench for portfolio interaction tests
    IDEA: a contact sheet wrapped round a lens; tiles become pages
    PICTURE: the curved grid; the start screen is a plain list of tests
-   COLOUR and TYPE: near-black, off-white ink; Inter Tight
+   COLOUR and TYPE: near-black, off-white ink; Inclusive Sans
    LAYOUT: full-bleed stage, list of tests, case study column */
-:root{color-scheme:dark;--bg:#121212;--ink:#f2f0ec;--mute:#9a978f;--line:#2a2a2a}
+:root{color-scheme:dark;--bg:#121212;--ink:#f2f0ec;--mute:rgba(242,240,236,.75);--line:#2a2a2a}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.5 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.5 "Inclusive Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
 .pill{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#262626;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 .pill:focus-visible,.test:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -86,7 +86,7 @@ button{font:inherit;color:inherit}
 .cs-body{--gap:24px;font-size:17px;line-height:1.6}
 .cs-body h1{font-size:clamp(44px,11vw,72px);line-height:1;font-weight:300;letter-spacing:-.03em;margin:calc(var(--gap)*2) 0 calc(var(--gap)*.5);text-wrap:balance}
 .tags{list-style:none;display:flex;flex-wrap:wrap;gap:2px 14px;margin:0 0 calc(var(--gap)*2);padding:0;font-size:14px;color:var(--mute)}
-.cs-body p{max-width:64ch;margin:0 0 var(--gap);color:#dcd9d2}
+.cs-body p{max-width:64ch;margin:0 0 var(--gap);color:var(--ink)}
 .imgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:32px 0}
 .imgs>*{aspect-ratio:1;border-radius:16px;width:100%;object-fit:cover;display:block}
 .imgs div{background:linear-gradient(160deg,var(--c1),var(--c2));opacity:.75}
@@ -209,7 +209,7 @@ function drawAtlas(){
     const sh=x.createLinearGradient(0,oy+T*.72,0,oy+T);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.45)');
     x.fillStyle=sh;x.fillRect(ox,oy+T*.72,T,T*.28);
     x.fillStyle='#fff';x.textBaseline='alphabetic';x.textAlign='left';x.globalAlpha=1;
-    x.font='600 46px "Inter Tight", system-ui, sans-serif';x.fillText(d.name,ox+44,oy+T-50);
+    x.font='600 46px "Inclusive Sans", system-ui, sans-serif';x.fillText(d.name,ox+44,oy+T-50);
     x.globalAlpha=1;x.textAlign='left';
   });
   return c;
@@ -364,7 +364,7 @@ if(gl){
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     dirty=true};
   upload();
-  document.fonts&&document.fonts.load('600 46px "Inter Tight"').then(upload).catch(()=>{});
+  document.fonts&&document.fonts.load('600 46px "Inclusive Sans"').then(upload).catch(()=>{});
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.uniform1i(loc.uT,0);gl.uniform2f(loc.uGrid,COLS,ROWS*2);gl.uniform1f(loc.uCleanOff,CLEAN);
   gl.uniform1f(loc.uM,MAG);gl.uniform1f(loc.uCurve,CURVE);gl.uniform1f(loc.uT0,T);gl.uniform1f(loc.uBlur,BLUR);
