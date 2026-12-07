@@ -91,7 +91,29 @@ button{font:inherit;color:inherit}
 .imgs>*{aspect-ratio:1;border-radius:16px;width:100%;object-fit:cover;display:block}
 .imgs div{background:linear-gradient(160deg,var(--c1),var(--c2));opacity:.75}
 .imgs>:first-child{grid-column:1/-1;aspect-ratio:16/9}
-.note{font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:40px}
+/* expandable story */
+.more{display:inline-flex;align-items:center;gap:10px;min-height:48px;margin:18px 0 0;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);cursor:pointer;font-size:16px}
+.more:hover{background:rgba(255,255,255,.12)}
+.more:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.more i{font-style:normal;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.more[aria-expanded=true] i{transform:rotate(180deg)}
+.story{display:grid;grid-template-rows:0fr;transition:grid-template-rows .7s cubic-bezier(.2,.8,.2,1)}
+.story.open{grid-template-rows:1fr}
+.story-in{overflow:hidden;min-height:0}
+.story-in>*{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+.story.open .story-in>*{opacity:1;transform:none}
+.story section{padding-top:56px}
+.story .label{display:block;color:var(--mute);font-size:14px;margin-bottom:6px}
+.story h2{font-size:clamp(26px,5.5vw,36px);line-height:1.08;font-weight:600;letter-spacing:-.015em;margin:0 0 16px;text-wrap:balance}
+.story figure{margin:40px 0 0}
+.story figure>*{display:block;width:100%;aspect-ratio:4/3;border-radius:14px;object-fit:cover}
+.story figure div{background:linear-gradient(160deg,var(--c1),var(--c2));opacity:.8}
+.story figure.wide>*{aspect-ratio:16/9}
+.story figcaption{font-size:13px;color:var(--mute);margin-top:10px;max-width:60ch}
+#cs[data-mode="2"] .story figure{margin-left:-16px;margin-right:-16px}
+#cs[data-mode="2"] .story figure>*{border-radius:0}
+#cs[data-mode="2"] .story figcaption{padding:0 16px}
 /* page content rises in after the image lands, and drops away before it flies back */
 .cs-bar,.cs-body>*{opacity:0;transform:translateY(28px) scale(.96);filter:blur(8px);transition:opacity .22s ease,transform .22s ease,filter .22s ease}
 #cs.in .cs-bar,#cs.in .cs-body>*{opacity:1;transform:none;filter:none;transition:opacity .6s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1),filter .6s ease}
@@ -120,9 +142,10 @@ button{font:inherit;color:inherit}
     <div class="cs-body">
       <h1 id="cs-title"></h1>
       <p class="tags" id="cs-tags"></p>
-      <p class="lead">A short line on the brief and what changed for the client goes here.</p>
-      <p>Placeholder case study. This page exists so the grid has somewhere to land; the real layout, copy and imagery come later.</p>
-      <div class="imgs" id="imgs"></div>
+      <p class="lead" id="intro1"></p>
+      <p id="intro2"></p>
+      <button class="more" id="more" aria-expanded="false" aria-controls="story"><span>Read the full story</span><i aria-hidden="true">↓</i></button>
+      <div class="story" id="story"><div class="story-in" id="story-in"></div></div>
       <p class="note">Placeholder copy.</p>
     </div>
   </div>
@@ -619,6 +642,60 @@ function loop(now){
 }
 
 // ---- case study ----
+// placeholder copy, about the length of a full case study; {n} becomes the project name
+const INTRO=[
+  "{n} is a placeholder case study, written to show how a full project page will read. Over twelve months and several markets, the work covered strategy, identity and rollout, giving a fast-growing business one clear voice that could keep pace with the company itself.",
+  "The brief was simple to say and hard to do: bring back clarity. One shared system tying every product and team to the parent brand, strong enough to hold together at scale and loose enough to flex for different audiences, channels and places. The real story of the project will replace this text."
+];
+const STORY=[
+  {l:"Starting point",h:"Where things stood",p:[
+    "Before the project began, the brand had grown faster than its guidelines. New products launched every few months, each with its own look, and teams in different markets filled the gaps with whatever was to hand. Nothing was wrong on its own, but together it felt noisy and hard to trust.",
+    "We spent the first weeks listening: interviews with leadership and frontline teams, an audit of hundreds of touchpoints, and a long wall of everything the brand had produced in the last five years. That wall became the clearest argument for change.",
+    "From the audit we pulled out three problems worth solving: too many versions of the same thing, no shared rules for new products, and a personality that had quietly gone missing. Everything that followed was measured against those three, and anything that didn't help with at least one of them was left out."],
+   img:"A wall of past brand material, pinned up side by side to show how far things had drifted."},
+  {l:"Identity",h:"A mark with more character",p:[
+    "The existing logo was well known, so the goal was evolution, not replacement. We kept the parts people recognised and redrew the rest with more care, sharpening the proportions and giving the mark a warmer, more confident personality.",
+    "Small changes added up. A softer curve here, a tighter join there, and a symbol that works as well at sixteen pixels as it does on the side of a building. The result feels familiar on day one and fresher every time you see it.",
+    "Alongside the symbol we redrew the wordmark from scratch, correcting inconsistent letter shapes and spacing that had crept in over years of redrawing by different agencies. From that work grew a full custom alphabet, so every future product name can be set in the same voice without anyone needing to draw it by hand."]},
+  {l:"System",h:"One kit for every team",p:[
+    "A logo alone doesn't make a brand consistent. We built a toolkit that lets any team create something on-brand in minutes: lock-ups for every sub-brand, ready-made layouts, and clear rules on what can flex and what should never change.",
+    "The system is built around a few fixed points and lots of room to play. Fixed points keep everything recognisable; the room to play keeps it from feeling like a template. Teams told us it was the first time the guidelines felt like a help rather than a hurdle.",
+    "Behind the scenes, the toolkit lives in the design tools teams already use, with components that update everywhere when the source changes. A new lock-up that used to take a week of back and forth now takes a couple of minutes, and it comes out right first time."],
+   img:"The full family of sub-brand lock-ups, built from one shared set of parts."},
+  {l:"Colour",h:"A palette with a point of view",p:[
+    "Colour had become a free-for-all, with several near-identical shades of the main colour in use at once. We settled on one hero colour and built a supporting palette around it, tuned for screens first and tested for contrast so it works for everyone.",
+    "Each product line gets its own accent, chosen to sit comfortably next to the others. Put any two side by side and they look related; put them all together and they look like a family.",
+    "We also wrote simple guidance on proportion: how much of the hero colour to use, when to let white space do the work, and when to turn everything up for a launch moment. The palette is bolder than before, but used with more restraint, which makes the loud moments land harder."]},
+  {l:"Typography",h:"Type that works hard",p:[
+    "The old typeface was designed for one purpose and stretched to cover many. We worked with a type foundry on a new family that can be loud and expressive in a campaign headline and calm and readable in the small print of a checkout screen.",
+    "Variable weights and widths mean one family covers almost every situation, and fewer fonts means faster pages and fewer licensing headaches.",
+    "We set clear type scales for print, web and app, each tuned so headlines, body copy and labels always sit in the right relationship. Designers stop guessing sizes, developers get tokens they can drop straight into code, and everything looks considered without anyone having to think too hard about it."],
+   img:"A type specimen showing the new family across weights, widths and sizes."},
+  {l:"Global",h:"Built to travel",p:[
+    "The brand speaks to customers in dozens of languages, so the system had to work just as well in Japanese, Arabic or Cyrillic as it does in English. We tested every component with real copy in every major script before signing anything off.",
+    "Local teams helped shape the rules, which means they actually use them. Campaigns now feel local where they should and unmistakably part of the same brand everywhere else.",
+    "Where a market needed something specific, such as a different reading direction, local holidays or particular colour meanings, the system has room for it. Those exceptions are written down and shared, so the next team facing the same question starts from an answer rather than a blank page."]},
+  {l:"Details",h:"Icons, motion and the small things",p:[
+    "Hundreds of icons had been drawn by different hands over the years. We redrew them as one set, on one grid, with one stroke weight, so a delivery icon in the app matches the one on the side of a parcel.",
+    "Motion follows the same thinking: quick, light and purposeful. Nothing moves just to show off; everything that moves helps you understand what just happened."],
+   img:"A selection of the new icons alongside the motion principles behind them."},
+  {l:"Rollout",h:"Bringing it to life",p:[
+    "A rebrand only works once people can see it. We phased the rollout over several months, starting with the highest-traffic digital touchpoints and moving out to packaging, vehicles, signage and print.",
+    "Every phase came with training, templates and a small team on hand to answer questions, so local teams never had to guess.",
+    "We tracked every touchpoint on one shared list, from the app icon to the tape on a parcel, and ticked them off market by market. Old material was retired on a schedule rather than all at once, which kept costs down and meant customers saw a steady change rather than a sudden jump."],
+   img:"The identity across packaging, out-of-home and the app."},
+  {l:"Outcome",h:"What changed",p:[
+    "The brand now looks and sounds like one company again. New products launch on-brand from day one, design reviews take a fraction of the time, and teams spend their energy on ideas instead of arguing about shades of a colour.",
+    "Most importantly, customers notice. The brand feels warmer, clearer and more confident, which was the point all along.",
+    "The work also left the in-house team in a stronger place: a shared language for talking about the brand, tools that make good work the easy option, and a clear process for whatever comes next. These closing lines will be replaced with the project's real results."]}
+];
+const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setStory(open){
+  $('story').classList.toggle('open',open);
+  const b=$('more');b.setAttribute('aria-expanded',open);b.querySelector('span').textContent=open?'Show less':'Read the full story';
+}
+$('more').onclick=()=>{const open=!$('story').classList.contains('open');setStory(open);
+  if(open)setTimeout(()=>$('story').querySelector('section')?.scrollIntoView({behavior:'smooth',block:'start'}),120)};
 function fill(p,frame){
   const d=PROJECTS[p];
   cs.dataset.mode=mode;cs.dataset.shape=shape;
@@ -626,9 +703,18 @@ function fill(p,frame){
   heroImg.src=d.imgs[frame];
   $('cs-title').textContent=d.name;
   $('cs-tags').textContent=d.tags+' · 2026';
-  const g=$('imgs');g.textContent='';
-  const extra=d.imgs.filter((_,i)=>i!==frame);
-  for(let i=0;i<3;i++){let e;if(extra[i]){e=new Image();e.src=extra[i];e.alt=''}else e=document.createElement('div');g.appendChild(e)}
+  const n=s=>esc(s.replace(/\{n\}/g,d.name));
+  $('intro1').textContent=INTRO[0].replace(/\{n\}/g,d.name);
+  $('intro2').textContent=INTRO[1].replace(/\{n\}/g,d.name);
+  // the project's other photos fill the first image slots; the rest are coloured placeholders
+  const extra=d.imgs.filter((_,i)=>i!==frame);let k=0,fig=0;
+  $('story-in').innerHTML=STORY.map(sec=>{
+    let f='';
+    if(sec.img){const src=extra[k++];fig++;
+      f=`<figure class="${fig%3===1?'wide':''}">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:'<div></div>'}<figcaption>${n(sec.img)}</figcaption></figure>`}
+    return `<section><span class="label">${n(sec.l)}</span><h2>${n(sec.h)}</h2>${sec.p.map(t=>`<p>${n(t)}</p>`).join('')}${f}</section>`;
+  }).join('');
+  setStory(false);
 }
 // where the page's image sits right now, in lens space (centre-origin px)
 function measureHero(){
