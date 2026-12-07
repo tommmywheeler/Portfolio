@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Portfolio tests</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a quiet lab bench for portfolio interaction tests
    IDEA: a contact sheet wrapped round a lens; tiles become pages
@@ -83,34 +83,35 @@ button{font:inherit;color:inherit}
 .cs-in{max-width:880px;margin:0 auto;padding:0 16px 80px}
 .hero{position:relative;width:min(100%,72vh);aspect-ratio:1;margin:0 auto;border-radius:22px;overflow:hidden;background:#1c1c1c}
 .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cs-body h1{font-size:clamp(32px,7vw,52px);line-height:1.05;font-weight:600;letter-spacing:-.02em;margin:28px 0 8px;text-wrap:balance}
-.tags{color:var(--mute);margin:0 0 28px}
-.cs-body p.lead{font-size:19px;max-width:62ch}
-.cs-body p{max-width:66ch;color:#d6d3cc}
+.cs-body{--gap:24px;font-size:17px;line-height:1.6}
+.cs-body h1{font-size:clamp(44px,11vw,72px);line-height:1;font-weight:300;letter-spacing:-.03em;margin:calc(var(--gap)*2) 0 calc(var(--gap)*.5);text-wrap:balance}
+.tags{list-style:none;display:flex;flex-wrap:wrap;gap:2px 14px;margin:0 0 calc(var(--gap)*2);padding:0;font-size:14px;color:var(--mute)}
+.cs-body p{max-width:64ch;margin:0 0 var(--gap);color:#dcd9d2}
 .imgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:32px 0}
 .imgs>*{aspect-ratio:1;border-radius:16px;width:100%;object-fit:cover;display:block}
 .imgs div{background:linear-gradient(160deg,var(--c1),var(--c2));opacity:.75}
 .imgs>:first-child{grid-column:1/-1;aspect-ratio:16/9}
 .note{font-size:13px;color:var(--mute);margin-top:40px}
-/* expandable story */
-.more{display:inline-flex;align-items:center;gap:10px;min-height:48px;margin:18px 0 0;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);cursor:pointer;font-size:16px}
-.more:hover{background:rgba(255,255,255,.12)}
-.more:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.more i{font-style:normal;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+/* expandable story: the next section peeks through and fades out until opened */
+.story{position:relative;height:150px;overflow:hidden;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+#cs .cs-body>.story,#cs.in .cs-body>.story{transition:opacity .6s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1),filter .6s ease,height .9s cubic-bezier(.2,.8,.2,1);transition-delay:.24s,.24s,.24s,0s}
+.story::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,0) 0%,var(--deep) 92%);pointer-events:none;transition:opacity .6s ease}
+.story.open::after{opacity:0}
+.more{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--ink);font-size:17px;cursor:pointer}
+.more span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;text-decoration-color:rgba(255,255,255,.35);transition:text-decoration-color .3s}
+.more:hover span{text-decoration-color:currentColor}
+.more:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
+.more i{font-style:normal;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .more[aria-expanded=true] i{transform:rotate(180deg)}
-.story{display:grid;grid-template-rows:0fr;transition:grid-template-rows .7s cubic-bezier(.2,.8,.2,1)}
-.story.open{grid-template-rows:1fr}
-.story-in{overflow:hidden;min-height:0}
-.story-in>*{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
-.story.open .story-in>*{opacity:1;transform:none}
-.story section{padding-top:56px}
-.story .label{display:block;color:var(--mute);font-size:14px;margin-bottom:6px}
-.story h2{font-size:clamp(26px,5.5vw,36px);line-height:1.08;font-weight:600;letter-spacing:-.015em;margin:0 0 16px;text-wrap:balance}
-.story figure{margin:40px 0 0}
+.story section{padding-top:calc(var(--gap)*2)}
+.story section:first-child{padding-top:0}
+.story .label{display:block;color:var(--mute);font-size:14px;margin-bottom:calc(var(--gap)*.5)}
+.story h2{font-size:clamp(28px,6vw,40px);line-height:1.08;font-weight:300;letter-spacing:-.02em;margin:0 0 var(--gap);text-wrap:balance}
+.story figure{margin:calc(var(--gap)*2) 0 0}
 .story figure>*{display:block;width:100%;aspect-ratio:4/3;border-radius:14px;object-fit:cover}
 .story figure div{background:linear-gradient(160deg,var(--c1),var(--c2));opacity:.8}
 .story figure.wide>*{aspect-ratio:16/9}
-.story figcaption{font-size:13px;color:var(--mute);margin-top:10px;max-width:60ch}
+.story figcaption{font-size:14px;color:var(--mute);margin-top:calc(var(--gap)*.5);max-width:60ch}
 #cs[data-mode="2"] .story figure{margin-left:-16px;margin-right:-16px}
 #cs[data-mode="2"] .story figure>*{border-radius:0}
 #cs[data-mode="2"] .story figcaption{padding:0 16px}
@@ -141,12 +142,11 @@ button{font:inherit;color:inherit}
     <div class="hero" id="hero"><img id="hero-img" alt=""></div>
     <div class="cs-body">
       <h1 id="cs-title"></h1>
-      <p class="tags" id="cs-tags"></p>
+      <ul class="tags" id="cs-tags" aria-label="Disciplines"></ul>
       <p class="lead" id="intro1"></p>
       <p id="intro2"></p>
-      <button class="more" id="more" aria-expanded="false" aria-controls="story"><span>Read the full story</span><i aria-hidden="true">↓</i></button>
       <div class="story" id="story"><div class="story-in" id="story-in"></div></div>
-      <p class="note">Placeholder copy.</p>
+      <button class="more" id="more" aria-expanded="false" aria-controls="story"><span>Read more</span><i aria-hidden="true">↓</i></button>
     </div>
   </div>
 </article>
@@ -154,10 +154,10 @@ button{font:inherit;color:inherit}
 <script>
 {
 const PROJECTS=[
-  {name:'Icon Papers',tags:'Packaging',      c1:'#e8a0a0',c2:'#c4473b',imgs:['img/snack.jpg']},
-  {name:'Vitame',     tags:'Brand identity', c1:'#6a9ab0',c2:'#3d6c82',imgs:['img/vitame.jpg']},
-  {name:'Trades',     tags:'Iconography',    c1:'#7a1712',c2:'#4a0b08',imgs:['img/trades.jpg']},
-  {name:'Wise',       tags:'Brand campaign', c1:'#9be07a',c2:'#2f7a3a',imgs:['img/wise-icon.jpg','img/wise-pack.jpg','img/wise-pocket.jpg','img/wise-table.jpg'],flick:true},
+  {name:'Icon Papers',tags:['Packaging','Brand Identity','Print'],c1:'#e8a0a0',c2:'#c4473b',imgs:['img/snack.jpg']},
+  {name:'Vitame',     tags:['Brand Identity','Strategy','Packaging'],c1:'#6a9ab0',c2:'#3d6c82',imgs:['img/vitame.jpg']},
+  {name:'Trades',     tags:['Iconography','Illustration','Brand Identity'],c1:'#7a1712',c2:'#4a0b08',imgs:['img/trades.jpg']},
+  {name:'Curiosity Box',tags:['Brand Identity','Strategy','Animation','Packaging','Website'],c1:'#9be07a',c2:'#2f7a3a',imgs:['img/wise-icon.jpg','img/wise-pack.jpg','img/wise-pocket.jpg','img/wise-table.jpg'],flick:true},
 ];
 // ---- tuning ----
 const LENS=0.68;      // lens radius as a multiple of the half-diagonal (lower = more curve)
@@ -690,19 +690,25 @@ const STORY=[
     "The work also left the in-house team in a stronger place: a shared language for talking about the brand, tools that make good work the easy option, and a clear process for whatever comes next. These closing lines will be replaced with the project's real results."]}
 ];
 const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function setStory(open){
-  $('story').classList.toggle('open',open);
-  const b=$('more');b.setAttribute('aria-expanded',open);b.querySelector('span').textContent=open?'Show less':'Read the full story';
+const PEEK=150;
+function setStory(open,instant){
+  const st=$('story'),b=$('more');
+  b.setAttribute('aria-expanded',open);b.querySelector('span').textContent=open?'Show less':'Read more';
+  st.classList.toggle('open',open);
+  if(instant){st.style.transition='none';st.style.height=open?'auto':PEEK+'px';st.offsetHeight;st.style.transition='';return}
+  const from=st.getBoundingClientRect().height,to=open?$('story-in').scrollHeight:PEEK;
+  st.style.height=from+'px';st.offsetHeight;st.style.height=to+'px';
+  if(open)st.addEventListener('transitionend',function e(ev){if(ev.propertyName==='height'){st.style.height='auto';st.removeEventListener('transitionend',e)}});
+  else{const top=st.getBoundingClientRect().top;if(top<0)cs.scrollBy({top:top-120,behavior:'smooth'})}
 }
-$('more').onclick=()=>{const open=!$('story').classList.contains('open');setStory(open);
-  if(open)setTimeout(()=>$('story').querySelector('section')?.scrollIntoView({behavior:'smooth',block:'start'}),120)};
+$('more').onclick=()=>setStory(!$('story').classList.contains('open'));
 function fill(p,frame){
   const d=PROJECTS[p];
   cs.dataset.mode=mode;cs.dataset.shape=shape;
   cs.style.setProperty('--c1',d.c1);cs.style.setProperty('--c2',d.c2);cs.style.setProperty('--deep',d.deep);portal.style.setProperty('--deep',d.deep);
   heroImg.src=d.imgs[frame];
   $('cs-title').textContent=d.name;
-  $('cs-tags').textContent=d.tags+' · 2026';
+  $('cs-tags').innerHTML=d.tags.map(t=>`<li>${esc(t)}</li>`).join('');
   const n=s=>esc(s.replace(/\{n\}/g,d.name));
   $('intro1').textContent=INTRO[0].replace(/\{n\}/g,d.name);
   $('intro2').textContent=INTRO[1].replace(/\{n\}/g,d.name);
@@ -714,7 +720,7 @@ function fill(p,frame){
       f=`<figure class="${fig%3===1?'wide':''}">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:'<div></div>'}<figcaption>${n(sec.img)}</figcaption></figure>`}
     return `<section><span class="label">${n(sec.l)}</span><h2>${n(sec.h)}</h2>${sec.p.map(t=>`<p>${n(t)}</p>`).join('')}${f}</section>`;
   }).join('');
-  setStory(false);
+  setStory(false,true);
 }
 // where the page's image sits right now, in lens space (centre-origin px)
 function measureHero(){
