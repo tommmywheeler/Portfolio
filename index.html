@@ -58,7 +58,9 @@ button{font:inherit;color:inherit}
 @keyframes in{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
 .chrome{position:fixed;z-index:5;transition:opacity .4s}
 .chrome.away{opacity:0;pointer-events:none}
-#logo{z-index:47;transition:opacity .15s;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(96px,26vw,150px);height:auto;margin-top:6px;pointer-events:none;filter:drop-shadow(0 1px 10px rgba(0,0,0,.5))}
+#logo{z-index:47;transition:opacity .15s;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(96px,26vw,150px);margin-top:6px;display:block;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 1px 10px rgba(0,0,0,.5))}
+#logo img{display:block;width:100%;height:auto}
+#logo:focus-visible{outline:2px solid var(--ink);outline-offset:6px;border-radius:6px}
 #tests{top:max(12px,env(safe-area-inset-top));left:12px}
 /* one shared glass style for every floating button */
 #tests,#cs .pill,#menu{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -133,7 +135,7 @@ button{font:inherit;color:inherit}
     </div>
   </div>
 </section>
-<img id="logo" class="chrome" src="img/logo.png" alt="Thomas" width="633" height="138" decoding="async">
+<a id="logo" class="chrome" href="#" aria-label="Thomas, back to projects"><img src="img/logo.png" alt="" width="633" height="138" decoding="async"></a>
 <div id="cap" aria-hidden="true"></div>
 <div class="chrome" id="hint">Drag to explore · tap a project</div>
 
@@ -246,7 +248,7 @@ const MARGIN=0.041;   // Test 2: gap around each thumbnail, as a share of the ce
 const FACE_W=0.8;     // centre face width as a fraction of the screen's short side
 const DESK_ZOOM=0.82; // desktop (wide screens) shows the globe a little further away
 const LINE=0.5;       // wireframe brightness
-const DOTS=108;       // dots along the centre face's edge (other edges keep the same spacing)
+const DOT_GAP=5;      // space between wireframe dots, in screen pixels (same on phone and desktop)
 const DOT_R=0.65;     // dot radius (px)
 const BLUR=2.6;       // blur strength at the very edge (0 = off)
 const FLICK_MS=320;   // how long each Wise image shows while it is in focus
@@ -469,7 +471,7 @@ function size(){
     FOC=1;const w0=PR3(G3(P/2,0))[0]-PR3(G3(-P/2,0))[0];FOC=fw/w0;
     K0=PR3(G3(1,0))[0];
     MPX=MARGIN*fw;   // the centre face's gap, in pixels, used on every face
-    DOTPX=fw/DOTS;   // the centre face's dot spacing, in pixels, used on every edge
+    DOTPX=DOT_GAP;
     reach=1.45*R3*1.42+P;
   }
   dirty=true;
@@ -535,7 +537,7 @@ function render(){
   if(!gl)return;
   gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   {const vv=VARIANTS[variant];gl.uniform2f(loc.uFade,...(vv.fade||[0.22,0.48]));gl.uniform1f(loc.uBlur,vv.blur||BLUR)}
-  gl.uniform1f(loc.uShape,shape);gl.uniform1f(loc.uPitch,P);gl.uniform1f(loc.uR3,R3);gl.uniform1f(loc.uCam,CAM*R3);gl.uniform1f(loc.uF,FOC);gl.uniform1f(loc.uInset,shape?INSET:1);gl.uniform1f(loc.uLine,LINE);gl.uniform1f(loc.uDots,DOTS);gl.uniform1f(loc.uDotR,DOT_R*dpr);
+  gl.uniform1f(loc.uShape,shape);gl.uniform1f(loc.uPitch,P);gl.uniform1f(loc.uR3,R3);gl.uniform1f(loc.uCam,CAM*R3);gl.uniform1f(loc.uF,FOC);gl.uniform1f(loc.uInset,shape?INSET:1);gl.uniform1f(loc.uLine,LINE);gl.uniform1f(loc.uDotR,DOT_R*dpr);
   gl.uniform2f(loc.uRes,W,H);gl.uniform1f(loc.uS,S);gl.uniform1f(loc.uA,A);gl.uniform2f(loc.uAv,AX,AY);
   gl.uniform1f(loc.uOpen,mode===2&&sel?v2g():openV);gl.uniform1f(loc.uShade,0);gl.uniform1f(loc.uMode,mode);gl.uniform2f(loc.uCrop,1,1);gl.uniform1f(loc.uKind,0);
   const V=sel&&mode===2?v2State():null;
@@ -963,6 +965,12 @@ function route(){
   if(tv){if(sel&&tv===variant){closeProject();return}if(sel)showHome();showTest(tv);return}
   showHome();
 }
+// ---- logo: back to the grid from anywhere ----
+$('logo').onclick=e=>{
+  e.preventDefault();
+  if(aboutEl.classList.contains('open'))setAbout(false);
+  else if(sel&&!closing&&!anim&&cs.classList.contains('vis'))$('close').click();
+};
 // ---- copy email ----
 $('copyEmail').onclick=async()=>{
   const b=$('copyEmail'),t='tommywheeler.x@gmail.com';let ok=false;
