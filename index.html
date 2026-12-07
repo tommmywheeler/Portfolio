@@ -88,9 +88,11 @@ button{font:inherit;color:inherit}
 #menu[aria-expanded=true] i:first-child{transform:rotate(45deg)}#menu[aria-expanded=true] i:last-child{transform:rotate(-45deg)}
 #menu:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #about{position:fixed;inset:0;z-index:44;overflow-y:auto;background:var(--bg);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+#about{scrollbar-width:none;-ms-overflow-style:none}
+#about::-webkit-scrollbar{display:none}
 #about.open{opacity:1;visibility:visible;transition:opacity .45s ease}
 #about::before{content:"";position:sticky;top:0;display:block;height:calc(max(12px,env(safe-area-inset-top)) + 64px);margin-bottom:calc(-1 * (max(12px,env(safe-area-inset-top)) + 64px));background:linear-gradient(var(--bg) 60%,rgba(18,18,18,0));z-index:2;pointer-events:none}
-.ab{max-width:980px;margin:0 auto;padding:calc(max(12px,env(safe-area-inset-top)) + 84px) 24px 72px;--gap:24px;font-size:16px;line-height:1.45}
+.ab{max-width:980px;margin:0 auto;padding:calc(max(12px,env(safe-area-inset-top)) + 64px) 24px 72px;--gap:24px;font-size:16px;line-height:1.45}
 .ab>*{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
 #about.open .ab>*{opacity:1;transform:none}
 #about.open .ab>:nth-child(2){transition-delay:.06s}#about.open .ab>:nth-child(3){transition-delay:.12s}
@@ -125,7 +127,7 @@ button{font:inherit;color:inherit}
     </div>
     <hr>
     <div>
-      <p class="ab-item">Studio Noel<span>Designer</span><span>Feb 2023 — Nov 2026</span></p>
+      <p class="ab-item">Studio Noel<span>Designer, Feb 2023 — Nov 2026</span></p>
       <p>Worked across brand identity, digital, web, animation and editorial design for clients including Imperial College London, Natural History Museum, Centrepoint, Start Network, Digital Catapult, DK and Imperial War Museums.</p>
     </div>
     <hr>
