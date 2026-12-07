@@ -504,7 +504,7 @@ function render(){
     gl.uniform2f(loc.uC,x,y);gl.uniform1f(loc.uIdx,PROJECTS[sel.p].slot+sel.frame);gl.uniform1f(loc.uSel,1);
     gl.uniform1f(loc.uDim,1);
     if(V){
-      gl.uniform1f(loc.uBend,V.bend);gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,smooth01(openV/0.45)));
+      gl.uniform1f(loc.uBend,V.bend);gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,smooth01(openV/(sel.glide?0.45:0.12))));
       gl.uniform1f(loc.uInset,1);
       if(shape)gl.uniform4f(loc.uMarg,...faceGeom(x,y).m);
       gl.uniform1f(loc.uKind,3);gl.uniform4f(loc.uRect,...V.shadow);gl.uniform1f(loc.uRad,0.2);gl.uniform1f(loc.uGlow,V.lift);
@@ -513,7 +513,7 @@ function render(){
       gl.drawArrays(gl.TRIANGLES,0,vcount);            // the image
       gl.uniform1f(loc.uKind,0);gl.uniform2f(loc.uCrop,1,1);gl.uniform1f(loc.uInset,shape?INSET:1);
     }else{
-      gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,smooth01(openV/0.45)));
+      gl.uniform1f(loc.uClean,Math.max(sel.clean0||0,smooth01(openV/(sel.glide?0.45:0.12))));
       gl.uniform1f(loc.uRad,RADIUS+(heroRect.rad-RADIUS)*openV);
       gl.drawArrays(gl.TRIANGLES,0,vcount);
     }
@@ -790,7 +790,7 @@ function openProject(cx,cy){
   const frame=pr.flick&&flickStart&&cx===fx&&cy===fy?Math.floor((performance.now()-flickStart)/FLICK_MS)%pr.imgs.length:0;
   sel={cx,cy,p,frame,opening:true,clean0:0,f0:cx===fx&&cy===fy?null:[fx,fy],cap0:capW};
   if(cx===fx&&cy===fy){capShow=0;capEl.style.opacity=0}
-  if(mode===2){const t=cellPos(cx,cy);sel.pan=[ox,oy,ox-t[0],oy-t[1]];sel.glide=Math.hypot(t[0],t[1])>P*0.05}
+  {const t=cellPos(cx,cy);sel.glide=Math.hypot(t[0],t[1])>P*0.05;if(mode===2)sel.pan=[ox,oy,ox-t[0],oy-t[1]]}
   fill(p,frame);
   cs.hidden=false;cs.scrollTop=0;
   measureHero();
