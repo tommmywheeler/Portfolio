@@ -103,6 +103,7 @@ button{font:inherit;color:inherit}
 .ab-item>span.em{display:flex}
 .ab-item a{color:inherit;text-decoration:none;transition:color .2s}
 .ab-item a:hover{color:var(--ink)}
+.ab-item+p{margin-top:calc(var(--gap)*-.5)}
 .ab>div>p:last-child,.ab-top p:last-child{margin-bottom:0}
 .em{align-items:center;gap:6px}
 .copy{position:relative;width:32px;height:32px;margin:-6px 0;border:0;border-radius:999px;background:none;color:var(--mute);cursor:pointer;display:inline-grid;place-items:center;transition:background .2s,color .2s}
@@ -129,8 +130,7 @@ button{font:inherit;color:inherit}
     </div>
     <hr>
     <div>
-      <p class="ab-item">Email<span class="em"><a href="mailto:tommywheeler.x@gmail.com">tommywheeler.x@gmail.com</a><button class="copy" id="copyEmail" aria-label="Copy email address" title="Copy email"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 3.5v-.4A1.6 1.6 0 0 0 8.9 1.5H4.1A1.6 1.6 0 0 0 2.5 3.1v4.8a1.6 1.6 0 0 0 1.6 1.6h.4"/></svg><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="copied" aria-live="polite"></span></button></span></p>
-      <p class="ab-item">Mobile<span><a href="tel:+447792044634">07792 044634</a></span></p>
+      <p class="ab-item"><span class="em"><a href="mailto:tommywheeler.x@gmail.com">tommywheeler.x@gmail.com</a><button class="copy" id="copyEmail" aria-label="Copy email address" title="Copy email"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 3.5v-.4A1.6 1.6 0 0 0 8.9 1.5H4.1A1.6 1.6 0 0 0 2.5 3.1v4.8a1.6 1.6 0 0 0 1.6 1.6h.4"/></svg><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="copied" aria-live="polite"></span></button></span><span><a href="tel:+447792044634">07792 044634</a></span></p>
     </div>
   </div>
 </section>
