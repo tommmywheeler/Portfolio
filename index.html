@@ -52,7 +52,6 @@ button{font:inherit;color:inherit}
   <p>Interaction experiments for the portfolio.</p>
   <ul class="tests">
     <li><button class="test" data-go="test-2-v2"><b>Test 2 · v2</b><span>Faceted globe, edge fade</span><i>→</i></button></li>
-    <li><button class="test" data-go="test-2-v3"><b>Test 2 · v3</b><span>Faceted globe, reacts to your cursor</span><i>→</i></button></li>
   </ul>
 </section>
 
@@ -612,7 +611,7 @@ function rectOf(cx,cy){
 // ---- state ----
 let view='home',mode=1,shape=0,variant=1,kbNav=false;
 addEventListener('keydown',()=>kbNav=true,true);addEventListener('pointerdown',()=>kbNav=false,true);
-const VARIANTS={1:{hash:'test-1-v1',mode:1,shape:0},2:{hash:'test-1-v2',mode:2,shape:0},3:{hash:'test-2-v1',mode:2,shape:1,fade:[0.22,0.48]},4:{hash:'test-2-v2',mode:2,shape:1,fade:[0.07,0.42],blur:3.6},5:{hash:'test-2-v3',mode:2,shape:1,fade:[0.22,0.48],tilt3d:true}};
+const VARIANTS={1:{hash:'test-1-v1',mode:1,shape:0},2:{hash:'test-1-v2',mode:2,shape:0},3:{hash:'test-2-v1',mode:2,shape:1,fade:[0.22,0.48]},4:{hash:'test-2-v2',mode:2,shape:1,fade:[0.07,0.42],blur:3.6}};
 let ox=0,oy=0,vx=0,vy=0,tween=null,pressed=null,flickStart=0,lastFocus=null;
 let snapping=false,wheelT=0,capW=0,capShow=0,capName='';
 let openV=0,anim=null,sel=null,heroRect={x:0,y:0,w:1,h:1,rad:RADIUS},pushed=false,closing=false;
@@ -1074,7 +1073,7 @@ function showHome(){
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.go});
 function route(){
   const h=location.hash.slice(1);
-  const pm=/^(?:v([1-5])-)?project-(\d+)$/.exec(h);
+  const pm=/^(?:v([1-4])-)?project-(\d+)$/.exec(h);
   const tv=h==='test-1'?1:h==='test-2'?3:+(Object.keys(VARIANTS).find(k=>VARIANTS[k].hash===h)||0);
   if(pm){
     const v=+(pm[1]||1),p=mod(+pm[2]-1,N);
