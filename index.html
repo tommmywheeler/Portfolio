@@ -174,7 +174,7 @@ const INSET=0.88;     // thumbnail size inside its face (used for the lift)
 const MARGIN=0.041;   // Test 2: gap around each thumbnail, as a share of the centre face (same pixels on every face)
 const FACE_W=0.8;     // centre face width as a fraction of the screen's short side
 const LINE=0.5;       // wireframe brightness
-const DOTS=72;        // dots along each face edge
+const DOTS=72;        // dots along the centre face's edge (other edges keep the same spacing)
 const DOT_R=0.65;     // dot radius (px)
 const BLUR=2.6;       // blur strength at the very edge (0 = off)
 const FLICK_MS=320;   // how long each Wise image shows while it is in focus
@@ -286,7 +286,7 @@ const FS=`#version 300 es
 precision highp float;
 in vec2 vUv; in float vR; in vec2 vD;
 uniform sampler2D uT; uniform float uIdx; uniform vec2 uGrid; uniform float uRad; uniform float uDim;
-uniform float uBlur; uniform float uT0; uniform float uOpen; uniform float uSel; uniform float uClean; uniform float uCleanOff; uniform vec2 uCrop; uniform float uMode; uniform float uKind; uniform float uWarp; uniform vec3 uDeep; uniform vec3 uRim; uniform float uGlow; uniform float uShape; uniform float uInset; uniform float uLine; uniform float uDots; uniform float uDotR; uniform vec4 uMarg;
+uniform float uBlur; uniform float uT0; uniform float uOpen; uniform float uSel; uniform float uClean; uniform float uCleanOff; uniform vec2 uCrop; uniform float uMode; uniform float uKind; uniform float uWarp; uniform vec3 uDeep; uniform vec3 uRim; uniform float uGlow; uniform float uShape; uniform float uInset; uniform float uLine; uniform float uDots; uniform float uDotR; uniform vec4 uMarg; uniform vec4 uDN;
 out vec4 o;
 vec3 samp(float idx,vec2 uv,float lod){vec2 cell=vec2(mod(idx,uGrid.x),floor(idx/uGrid.x));return textureLod(uT,(cell+uv)/uGrid,lod).rgb;}
 void main(){
@@ -339,8 +339,10 @@ void main(){
     // dotted wireframe: a fixed number of round dots per edge, so neighbouring faces line up
     vec2 e=min(fuv,1.0-fuv);
     vec2 gx=fwidth(fuv)+1e-6;
-    float vx=length(vec2(e.x/gx.x,(fract(fuv.y*uDots+0.5)-0.5)/uDots/gx.y));   // vertical edges
-    float hy=length(vec2(e.y/gx.y,(fract(fuv.x*uDots+0.5)-0.5)/uDots/gx.x));   // horizontal edges
+    // each edge has its own dot count (from its length on screen) so the spacing looks the same everywhere
+    float nv=fuv.x<0.5?uDN.x:uDN.y, nh=fuv.y<0.5?uDN.z:uDN.w;
+    float vx=length(vec2(e.x/gx.x,(fract(fuv.y*nv+0.5)-0.5)/nv/gx.y));   // vertical edges
+    float hy=length(vec2(e.y/gx.y,(fract(fuv.x*nh+0.5)-0.5)/nh/gx.x));   // horizontal edges
     float dot=1.0-smoothstep(uDotR-0.6,uDotR+0.6,min(vx,hy));
     float ln=min(1.0,dot*uLine*1.5*lineA);
     o+=vec4(vec3(ln),ln)*(1.0-o.a);
@@ -350,7 +352,7 @@ let prog,loc={},tex,vcount;
 if(gl){
   const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
   prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
-  ['uC','uS','uA','uAv','uRes','uM','uCurve','uOpen','uSel','uHero','uSelC','uT','uIdx','uGrid','uRad','uDim','uBlur','uT0','uClean','uCleanOff','uMode','uKind','uRect','uBend','uTilt','uWarp','uWinC','uCrop','uDeep','uRim','uGlow','uShape','uPitch','uR3','uCam','uF','uInset','uLine','uSpin','uFade','uDots','uDotR','uMarg'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
+  ['uC','uS','uA','uAv','uRes','uM','uCurve','uOpen','uSel','uHero','uSelC','uT','uIdx','uGrid','uRad','uDim','uBlur','uT0','uClean','uCleanOff','uMode','uKind','uRect','uBend','uTilt','uWarp','uWinC','uCrop','uDeep','uRim','uGlow','uShape','uPitch','uR3','uCam','uF','uInset','uLine','uSpin','uFade','uDots','uDotR','uMarg','uDN'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
   const D=24,v=[];
   for(let j=0;j<D;j++)for(let i=0;i<D;i++){
     const x0=i/D-.5,x1=(i+1)/D-.5,y0=j/D-.5,y1=(j+1)/D-.5;
@@ -375,7 +377,7 @@ if(gl){
 }
 
 // ---- layout ----
-let W,H,S,P,A,AX,AY,reach,dpr,R3=1000,FOC=1,K0=1,MPX=20;
+let W,H,S,P,A,AX,AY,reach,dpr,R3=1000,FOC=1,K0=1,MPX=20,DOTPX=5;
 function size(){
   W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
@@ -390,6 +392,7 @@ function size(){
     FOC=1;const w0=PR3(G3(P/2,0))[0]-PR3(G3(-P/2,0))[0];FOC=FACE_W*Math.min(W,H)/w0;
     K0=PR3(G3(1,0))[0];
     MPX=MARGIN*FACE_W*Math.min(W,H);   // the centre face's gap, in pixels, used on every face
+    DOTPX=FACE_W*Math.min(W,H)/DOTS;   // the centre face's dot spacing, in pixels, used on every edge
     reach=1.45*R3*1.42+P;
   }
   dirty=true;
@@ -478,7 +481,7 @@ function render(){
       const pr=PROJECTS[projectAt(cx,cy)];
       let slot=pr.slot;
       if(focusOn&&cx===fx&&cy===fy)slot+=flickFrame;
-      if(shape)gl.uniform4f(loc.uMarg,...faceMargins(x,y));
+      if(shape){const fg=faceGeom(x,y);gl.uniform4f(loc.uMarg,...fg.m);gl.uniform4f(loc.uDN,...fg.n)}
       gl.uniform2f(loc.uC,x,y);gl.uniform1f(loc.uIdx,slot);gl.uniform1f(loc.uSel,0);gl.uniform1f(loc.uClean,cx===fx&&cy===fy?capW:0); // focused tile: name comes from the crisp overlay
       gl.uniform1f(loc.uRad,shape?0:RADIUS);
       gl.uniform1f(loc.uDim,pressed&&pressed[0]===cx&&pressed[1]===cy?.85:1);
@@ -568,12 +571,13 @@ addEventListener('keydown',e=>{
 
 // Test 2: even-looking gaps. Measure the face on screen; give far (shrunk) sides more room in face units
 // so every side of every face shows the same pixel gap as the centre face.
-function faceMargins(x,y){
+function faceGeom(x,y){
   const h=P/2,a=lens(x-h,y-h),b=lens(x+h,y-h),c=lens(x-h,y+h),d=lens(x+h,y+h);
   const L=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1])+1e-3;
   const wT=L(a,b),wB=L(c,d),hL=L(a,c),hR=L(b,d),wA=(wT+wB)/2,hA=(hL+hR)/2,M=MPX; // same pixel gap on every face
   const cl=v=>Math.min(0.22,v);
-  return[cl(M/(wA*hL/hA)),cl(M/(wA*hR/hA)),cl(M/(hA*wT/wA)),cl(M/(hA*wB/wA))];
+  const n=v=>Math.max(2,Math.round(v/DOTPX));   // dots per edge so the gap between dots stays the same on screen
+  return{m:[cl(M/(wA*hL/hA)),cl(M/(wA*hR/hA)),cl(M/(hA*wT/wA)),cl(M/(hA*wB/wA))],n:[n(hL),n(hR),n(wT),n(wB)]};
 }
 // the focused project's name as real text, pinned to its tile's bottom-left so it stays sharp
 function updateCaption(fx,fy,fd){
