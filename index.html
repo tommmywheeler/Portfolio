@@ -304,6 +304,10 @@ button{font:inherit;color:inherit}
 </article>
 
 <script>
+// if something breaks (e.g. on a phone we can't test), show the reason on screen instead of a blank page
+(function(){const box=[];function show(m){box.push(String(m).slice(0,300));let el=document.getElementById('errbox');if(!el){el=document.createElement('pre');el.id='errbox';el.style.cssText='position:fixed;z-index:999;left:8px;right:8px;bottom:8px;max-height:40vh;overflow:auto;margin:0;padding:10px 12px;background:rgba(120,0,0,.85);color:#fff;font:12px/1.4 monospace;white-space:pre-wrap;border-radius:8px';(document.body||document.documentElement).appendChild(el)}el.textContent=box.join('\n')}
+window.__showErr=show;addEventListener('error',e=>show((e.message||'Error')+(e.lineno?' @'+e.lineno:'')));addEventListener('unhandledrejection',e=>show('Promise: '+(e.reason&&e.reason.message||e.reason)));})();
+
 {
 const PROJECTS=[
   {name:'Placeholder',tags:['Packaging','Brand Identity','Print'],c1:'#e8a0a0',c2:'#c4473b',imgs:['img/snack.jpg']},
@@ -350,6 +354,8 @@ const COLS=4,ROWS=Math.ceil(SLOTS.length/COLS),CLEAN=COLS*ROWS; // clean copies 
 const COARSE=matchMedia('(pointer:coarse)').matches;let DPR_CAP=COARSE?1.6:2;
 const gl=canvas.getContext('webgl2',{antialias:!COARSE,premultipliedAlpha:true,alpha:true,powerPreference:'high-performance'});
 if(!gl){stage.innerHTML='<p class="nogl">This browser does not support WebGL2.</p>'}
+// phones can drop the GPU context when the tab is backgrounded; rebuild by reloading when it comes back
+canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEventListener('webglcontextrestored',()=>location.reload());
 
 // ---- textures: one atlas, captioned row block then clean row block ----
 const T=768;
@@ -514,15 +520,15 @@ void main(){
     vec2 cv=vec2(fuv.x<0.5?0.0:1.0,floor(fuv.y*nv+0.5)/nv);   // nearest dot on a vertical edge
     vec2 ch=vec2(floor(fuv.x*nh+0.5)/nh,fuv.y<0.5?0.0:1.0);   // nearest dot on a horizontal edge
     float vx=length(Ji*(fuv-cv)), hy=length(Ji*(fuv-ch));
-    float dot=1.0-smoothstep(uDotR-0.6,uDotR+0.6,min(vx,hy));
-    float ln=min(1.0,dot*uLine*1.5*lineA);
+    float dd=1.0-smoothstep(uDotR-0.6,uDotR+0.6,min(vx,hy));
+    float ln=min(1.0,dd*uLine*1.5*lineA);
     o+=vec4(vec3(ln),ln)*(1.0-o.a);
   }
 }`;
 let prog,loc={},tex,vcount;
 if(gl){
-  const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
-  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+  const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));window.__showErr&&__showErr('Shader: '+gl.getShaderInfoLog(s))}return s};
+  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))window.__showErr&&__showErr('Link: '+gl.getProgramInfoLog(prog));gl.useProgram(prog);
   ['uC','uS','uA','uAv','uRes','uM','uCurve','uOpen','uSel','uHero','uSelC','uT','uIdx','uGrid','uRad','uDim','uBlur','uT0','uClean','uCleanOff','uMode','uKind','uRect','uBend','uTilt','uWarp','uWinC','uCrop','uDeep','uRim','uGlow','uShape','uPitch','uR3','uCam','uF','uInset','uLine','uSpin','uFade','uDots','uDotR','uMarg','uDN','uShade','uShadeH','uRot','uPop'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
   const D=24,v=[];
   for(let j=0;j<D;j++)for(let i=0;i<D;i++){
