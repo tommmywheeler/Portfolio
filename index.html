@@ -345,7 +345,22 @@ const SNAP=0.07, SNAP_DAMP=0.8;   // magnet: pull strength and damping
 
 const N=PROJECTS.length;
 const deep=h=>{const n=parseInt(h.slice(1),16);return'rgb('+[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v*.36+6)).join(',')+')'};
-PROJECTS.forEach(p=>{p.deep=deep(p.c2);p.deepRGB=p.deep.slice(4,-1).split(',').map(v=>v/255);const n=parseInt(p.c1.slice(1),16);p.rimRGB=[n>>16,(n>>8)&255,n&255].map(v=>v/255)});
+function setColours(p){p.deep=deep(p.c2);p.deepRGB=p.deep.slice(4,-1).split(',').map(v=>v/255);const n=parseInt(p.c1.slice(1),16);p.rimRGB=[n>>16,(n>>8)&255,n&255].map(v=>v/255)}
+PROJECTS.forEach(setColours);
+// the page colour comes from the project itself: sample its cover image and take its strongest colour
+const hex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+function colourFrom(img,p){
+  try{
+    const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,32,32);
+    const d=x.getImageData(0,0,32,32).data;let r=0,g=0,b=0,w=0,R=0,G=0,B=0;
+    for(let i=0;i<d.length;i+=4){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),sat=mx?(mx-mn)/mx:0,k=sat*sat*(mx/255)+0.0001;
+      r+=d[i]*k;g+=d[i+1]*k;b+=d[i+2]*k;w+=k;R+=d[i];G+=d[i+1];B+=d[i+2]}
+    const avg=[r/w,g/w,b/w];
+    p.c2=hex(avg);p.c1=hex(avg.map(v=>v+(255-v)*0.35));setColours(p);
+    if(cs.dataset.p===String(PROJECTS.indexOf(p))){cs.style.setProperty('--c1',p.c1);cs.style.setProperty('--c2',p.c2);cs.style.setProperty('--deep',p.deep);portal.style.setProperty('--deep',p.deep)}
+    dirty=true;
+  }catch(e){}
+}
 let dirty=true;
 const $=id=>document.getElementById(id);
 const capEl=$('cap'),portal=$('portal'),stage=$('stage'),canvas=$('gl'),hint=$('hint'),cs=$('cs'),hero=$('hero'),heroImg=$('hero-img');
@@ -368,7 +383,7 @@ canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEven
 // ---- textures: one atlas, captioned row block then clean row block ----
 
 let upload=null;
-SLOTS.forEach(sl=>{sl.img=new Image();sl.img.decoding='async';sl.img.onload=()=>{sl.ok=true;upload&&upload()};sl.img.src=sl.src});
+SLOTS.forEach(sl=>{sl.img=new Image();sl.img.decoding='async';sl.img.onload=()=>{sl.ok=true;if(sl.p.imgs[0]===sl.src)colourFrom(sl.img,sl.p);upload&&upload()};sl.img.src=sl.src});
 function drawAtlas(){
   const c=document.createElement('canvas');c.width=T*COLS;c.height=T*ROWS*2;const x=c.getContext('2d');
   for(const clean of [false,true])SLOTS.forEach((sl,i)=>{
@@ -974,7 +989,7 @@ function checkLight(src,quiet){
 }
 function fill(p,frame){
   const d=PROJECTS[p];
-  cs.dataset.mode=mode;cs.dataset.shape=shape;
+  cs.dataset.mode=mode;cs.dataset.shape=shape;cs.dataset.p=p;
   cs.style.setProperty('--c1',d.c1);cs.style.setProperty('--c2',d.c2);cs.style.setProperty('--deep',d.deep);portal.style.setProperty('--deep',d.deep);
   heroImg.src=d.imgs[frame];checkLight(d.imgs[frame]);
   $('cs-title').textContent=d.name;
