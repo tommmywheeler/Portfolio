@@ -352,7 +352,7 @@ const SNAP=0.07, SNAP_DAMP=0.8;   // magnet: pull strength and damping
 const N=PROJECTS.length;
 const deep=h=>{const n=parseInt(h.slice(1),16);return'rgb('+[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v*.36+6)).join(',')+')'};
 function setColours(p){p.deep=deep(p.c2);p.deepRGB=p.deep.slice(4,-1).split(',').map(v=>v/255);const n=parseInt(p.c1.slice(1),16);p.rimRGB=[n>>16,(n>>8)&255,n&255].map(v=>v/255)}
-PROJECTS.forEach(setColours);
+PROJECTS.forEach(setColours);PROJECTS.forEach(p=>{p.deep='rgb(0,0,0)';p.deepRGB=[0,0,0]});
 // the page colour comes from the project itself: sample its cover image and take its strongest colour
 const hex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 // pick an accent the way a designer would: not the background, but the boldest colour in the project's images
@@ -376,12 +376,14 @@ function colourFrom(p){
     const col=[pick.r/pick.n,pick.g/pick.n,pick.b/pick.n];
     p.c2=hex(col);p.c1=hex(col.map(v=>v+(255-v)*0.35));p.accent=true;
     const L=(.2126*col[0]+.7152*col[1]+.0722*col[2])/255;p.light=L>0.5;
-    p.deep=`rgb(${col.map(Math.round).join(',')})`;p.deepRGB=col.map(v=>v/255);p.rimRGB=col.map(v=>Math.min(1,(v+(255-v)*0.35)/255));
+    if(!PAGE_BLACK){p.deep=`rgb(${col.map(Math.round).join(',')})`;p.deepRGB=col.map(v=>v/255)}p.rimRGB=col.map(v=>Math.min(1,(v+(255-v)*0.35)/255));
     if(cs.dataset.p===String(PROJECTS.indexOf(p)))applyPage(p);
     dirty=true;
   }catch(e){}
 }
+const PAGE_BLACK=true; // case study pages are plain black (set false to use each project's accent colour)
 function applyPage(p){
+  if(PAGE_BLACK){p.deep='rgb(0,0,0)';p.deepRGB=[0,0,0];p.light=false}
   cs.style.setProperty('--c1',p.c1);cs.style.setProperty('--c2',p.c2);cs.style.setProperty('--deep',p.deep);portal.style.setProperty('--deep',p.deep);
   cs.classList.toggle('light',!!p.light);
 }
