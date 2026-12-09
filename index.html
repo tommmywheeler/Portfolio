@@ -222,7 +222,9 @@ button{font:inherit;color:inherit}
 #cs .pill{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .cs-in{max-width:896px;margin:0 auto;padding:0 24px 80px}
 .hero{position:relative;width:min(100%,72vh);aspect-ratio:1;margin:0 auto;border-radius:22px;overflow:hidden;background:#1c1c1c}
-.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero{container-type:size}
+/* the header shows the same centre square the grid tile uses, cropped to fit (never stretched), so the hand-off never jumps */
+.hero img{position:absolute;left:50%;top:50%;width:max(100cqw,100cqh);height:max(100cqw,100cqh);transform:translate(-50%,-50%);object-fit:cover}
 .cs-body{--gap:24px;font-size:16px;line-height:1.45}
 .cs-body h1{font-size:clamp(34px,8vw,52px);line-height:1;font-weight:300;letter-spacing:-.03em;margin:calc(var(--gap)*2) 0 calc(var(--gap)*.5);text-wrap:balance}
 .tags{list-style:none;display:flex;flex-wrap:wrap;gap:2px 14px;margin:0 0 calc(var(--gap)*2);padding:0;font-size:14px;color:rgba(242,240,236,.5)}
@@ -368,7 +370,10 @@ function drawAtlas(){
   const c=document.createElement('canvas');c.width=T*COLS;c.height=T*ROWS*2;const x=c.getContext('2d');
   for(const clean of [false,true])SLOTS.forEach((sl,i)=>{
     const j=i+(clean?CLEAN:0),ox=(j%COLS)*T,oy=Math.floor(j/COLS)*T,d=sl.p;
-    if(sl.ok)x.drawImage(sl.img,ox,oy,T,T);
+    if(sl.ok){ // centre-crop to a square, never stretch
+      const iw=sl.img.naturalWidth||sl.img.width,ih=sl.img.naturalHeight||sl.img.height,m=Math.min(iw,ih);
+      x.drawImage(sl.img,(iw-m)/2,(ih-m)/2,m,m,ox,oy,T,T);
+    }
     else{const g=x.createLinearGradient(ox,oy,ox+T,oy+T);g.addColorStop(0,d.c1);g.addColorStop(1,d.c2);x.fillStyle=g;x.fillRect(ox,oy,T,T)}
     if(clean)return;
     x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=28;x.shadowOffsetY=2;
