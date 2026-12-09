@@ -311,7 +311,7 @@ window.__showErr=show;addEventListener('error',e=>show((e.message||'Error')+(e.l
 {
 const PROJECTS=[
   {name:'Placeholder',tags:['Packaging','Brand Identity','Print'],c1:'#e8a0a0',c2:'#c4473b',imgs:['img/snack.jpg']},
-  {name:'Placeholder',     tags:['Brand Identity','Strategy','Packaging'],c1:'#6a9ab0',c2:'#3d6c82',imgs:['img/vitame.jpg']},
+  {name:'Placeholder',     tags:['Brand Identity','Strategy','Packaging'],c1:'#ff6a2b',c2:'#e03a00',imgs:['img/cb-logo.jpg','img/cb-portrait.jpg','img/cb-lanyards.jpg'],flick:true},
   {name:'Placeholder',     tags:['Iconography','Illustration','Brand Identity'],c1:'#7a1712',c2:'#4a0b08',imgs:['img/trades.jpg']},
   {name:'Placeholder',tags:['Brand Identity','Strategy','Animation','Packaging','Website'],c1:'#9be07a',c2:'#2f7a3a',imgs:['img/wise-icon.jpg','img/wise-pack.jpg','img/wise-pocket.jpg','img/wise-table.jpg'],flick:true},
 ];
@@ -348,7 +348,10 @@ const mod=(a,n)=>((a%n)+n)%n;
 const projectAt=(cx,cy)=>mod(cx*2+cy,N); // neighbours never repeat
 const shiftOf=cx=>STAGGER&&!shape&&mod(cx,2)?0.5:0;
 const SLOTS=[];PROJECTS.forEach(p=>{p.slot=SLOTS.length;p.imgs.forEach(src=>SLOTS.push({src,p}))});
-const COLS=4,ROWS=Math.ceil(SLOTS.length/COLS),CLEAN=COLS*ROWS; // clean copies (no caption) sit after the captioned ones
+// atlas grid: wide enough that the texture stays within 4096px (the limit on many phones)
+let T=768;
+const COLS=Math.max(4,Math.ceil(Math.sqrt(SLOTS.length*2))),ROWS=Math.ceil(SLOTS.length/COLS),CLEAN=COLS*ROWS; // clean copies (no caption) sit after the captioned ones
+T=Math.min(T,Math.floor(4096/Math.max(COLS,ROWS*2)));
 
 // phones: skip hardware multisampling (edges are already smoothed in the shader) and render at a lower, adaptive resolution
 const COARSE=matchMedia('(pointer:coarse)').matches;let DPR_CAP=COARSE?1.6:2;
@@ -358,7 +361,7 @@ if(!gl){stage.innerHTML='<p class="nogl">This browser does not support WebGL2.</
 canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEventListener('webglcontextrestored',()=>location.reload());
 
 // ---- textures: one atlas, captioned row block then clean row block ----
-const T=768;
+
 let upload=null;
 SLOTS.forEach(sl=>{sl.img=new Image();sl.img.decoding='async';sl.img.onload=()=>{sl.ok=true;upload&&upload()};sl.img.src=sl.src});
 function drawAtlas(){
