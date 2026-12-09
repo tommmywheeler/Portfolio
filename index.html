@@ -547,10 +547,14 @@ void main(){
   float px=exp2(lod)/uT0;
   vec2 pad=vec2(px*1.5+0.003);
   vec2 k=vec2(px*1.4,0.0);
-  vec2 taps[5]=vec2[5](vec2(0.0),k,-k,k.yx,-k.yx);
   vec3 c;
   if(lod<0.03)c=samp(uIdx,clamp(zu,pad,1.0-pad),lod);   // sharp tiles need one read, not five
-  else{c=vec3(0.0);for(int i=0;i<5;i++)c+=samp(uIdx,clamp(zu+taps[i],pad,1.0-pad),lod);c/=5.0;}
+  else{ // five taps written out (some Android GPUs reject arrays of vectors here)
+    vec2 lo=vec2(pad),hi=vec2(1.0-pad);
+    c=samp(uIdx,clamp(zu,lo,hi),lod)+samp(uIdx,clamp(zu+k,lo,hi),lod)+samp(uIdx,clamp(zu-k,lo,hi),lod)
+     +samp(uIdx,clamp(zu+k.yx,lo,hi),lod)+samp(uIdx,clamp(zu-k.yx,lo,hi),lod);
+    c/=5.0;
+  }
   if(other>0.001&&!v2){                            // colour split as tiles streak past
     vec2 off=vD*other*0.09;
     c.r=samp(uIdx,clamp(vUv+off,pad,1.0-pad),lod).r;
