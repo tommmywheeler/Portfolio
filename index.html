@@ -230,7 +230,13 @@ button{font:inherit;color:inherit}
 .hero img{position:absolute;left:50%;top:50%;width:max(100cqw,100cqh);height:max(100cqw,100cqh);transform:translate(-50%,-50%);object-fit:cover}
 .cs-body{--gap:24px;font-size:16px;line-height:1.45}
 .cs-body h1{font-size:clamp(34px,8vw,52px);line-height:1;font-weight:300;letter-spacing:-.03em;margin:calc(var(--gap)*2) 0 calc(var(--gap)*.5);text-wrap:balance}
-.tags{list-style:none;display:flex;flex-wrap:wrap;gap:2px 14px;margin:0 0 calc(var(--gap)*2);padding:0;font-size:14px;color:rgba(242,240,236,.5)}
+.tags{list-style:none;display:flex;flex-wrap:wrap;gap:2px 14px;margin:0 0 calc(var(--gap)*2);padding:0;font-size:14px;color:var(--half,rgba(242,240,236,.5))}
+/* light project colours (e.g. yellow) flip the page to dark text */
+#cs.light{--ink:#141414;--mute:rgba(20,20,20,.75);--half:rgba(20,20,20,.5);--rule:rgba(0,0,0,.35);color:var(--ink)}
+body.onlight #menu,body.onlight #cs .pill{--ink:#141414;background:rgba(0,0,0,.1)}
+body.onlight #topfade{opacity:0}
+#topfade{transition:opacity .4s}
+#menu i,#cs .pill .arr{transition:transform .45s cubic-bezier(.2,.8,.2,1),background .3s,stroke .3s}
 .cs-body p{max-width:64ch;margin:0 0 var(--gap);color:var(--ink)}
 .imgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:32px 0}
 .imgs>*{aspect-ratio:1;border-radius:16px;width:100%;object-fit:cover;display:block}
@@ -243,7 +249,7 @@ button{font:inherit;color:inherit}
 .story::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,0) 0%,var(--deep) 92%);pointer-events:none;transition:opacity .6s ease}
 .story.open::after{opacity:0}
 .more{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--ink);font-size:inherit;text-decoration:none;cursor:pointer}
-.more span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;text-decoration-color:rgba(255,255,255,.35);transition:text-decoration-color .3s}
+.more span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;text-decoration-color:var(--rule,rgba(255,255,255,.35));transition:text-decoration-color .3s}
 .more:hover span{text-decoration-color:currentColor}
 .more:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
 .more i{font-style:normal;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
@@ -349,17 +355,35 @@ function setColours(p){p.deep=deep(p.c2);p.deepRGB=p.deep.slice(4,-1).split(',')
 PROJECTS.forEach(setColours);
 // the page colour comes from the project itself: sample its cover image and take its strongest colour
 const hex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
-function colourFrom(img,p){
+// pick an accent the way a designer would: not the background, but the boldest colour in the project's images
+function rgb2hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx]}
+function colourFrom(p){
+  const imgs=SLOTS.filter(sl=>sl.p===p);if(!imgs.every(sl=>sl.ok))return;
   try{
-    const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,32,32);
-    const d=x.getImageData(0,0,32,32).data;let r=0,g=0,b=0,w=0,R=0,G=0,B=0;
-    for(let i=0;i<d.length;i+=4){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),sat=mx?(mx-mn)/mx:0,k=sat*sat*(mx/255)+0.0001;
-      r+=d[i]*k;g+=d[i+1]*k;b+=d[i+2]*k;w+=k;R+=d[i];G+=d[i+1];B+=d[i+2]}
-    const avg=[r/w,g/w,b/w];
-    p.c2=hex(avg);p.c1=hex(avg.map(v=>v+(255-v)*0.35));setColours(p);
-    if(cs.dataset.p===String(PROJECTS.indexOf(p))){cs.style.setProperty('--c1',p.c1);cs.style.setProperty('--c2',p.c2);cs.style.setProperty('--deep',p.deep);portal.style.setProperty('--deep',p.deep)}
+    const B=24,bins=Array.from({length:B},()=>({n:0,r:0,g:0,b:0,s:0,v:0}));let total=0;
+    for(const sl of imgs){
+      const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d',{willReadFrequently:true});
+      const iw=sl.img.naturalWidth,ih=sl.img.naturalHeight,m=Math.min(iw,ih);x.drawImage(sl.img,(iw-m)/2,(ih-m)/2,m,m,0,0,40,40);
+      const d=x.getImageData(0,0,40,40).data;
+      for(let i=0;i<d.length;i+=4){total++;const[h,sa,v]=rgb2hsv(d[i],d[i+1],d[i+2]);if(sa<0.45||v<0.35)continue;
+        const k=bins[Math.floor(h/360*B)%B];k.n++;k.r+=d[i];k.g+=d[i+1];k.b+=d[i+2];k.s+=sa;k.v+=v}
+    }
+    const used=bins.map((k,i)=>({...k,i})).filter(k=>k.n>total*0.004);if(!used.length)return;
+    const dom=used.reduce((a,b)=>b.n>a.n?b:a);   // the main background colour of the cover
+    const far=k=>{const d=Math.abs(k.i-dom.i);return Math.min(d,B-d)>2};
+    const cand=used.filter(k=>imgs.length>1||used.length>1?far(k):true);
+    const pick=(cand.length?cand:used).reduce((a,k)=>{const sc=(k.s/k.n)*(k.s/k.n)*Math.sqrt(k.n);return!a||sc>a.sc?{k,sc}:a},null).k;
+    const col=[pick.r/pick.n,pick.g/pick.n,pick.b/pick.n];
+    p.c2=hex(col);p.c1=hex(col.map(v=>v+(255-v)*0.35));p.accent=true;
+    const L=(.2126*col[0]+.7152*col[1]+.0722*col[2])/255;p.light=L>0.5;
+    p.deep=`rgb(${col.map(Math.round).join(',')})`;p.deepRGB=col.map(v=>v/255);p.rimRGB=col.map(v=>Math.min(1,(v+(255-v)*0.35)/255));
+    if(cs.dataset.p===String(PROJECTS.indexOf(p)))applyPage(p);
     dirty=true;
   }catch(e){}
+}
+function applyPage(p){
+  cs.style.setProperty('--c1',p.c1);cs.style.setProperty('--c2',p.c2);cs.style.setProperty('--deep',p.deep);portal.style.setProperty('--deep',p.deep);
+  cs.classList.toggle('light',!!p.light);
 }
 let dirty=true;
 const $=id=>document.getElementById(id);
@@ -383,7 +407,7 @@ canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEven
 // ---- textures: one atlas, captioned row block then clean row block ----
 
 let upload=null;
-SLOTS.forEach(sl=>{sl.img=new Image();sl.img.decoding='async';sl.img.onload=()=>{sl.ok=true;if(sl.p.imgs[0]===sl.src)colourFrom(sl.img,sl.p);upload&&upload()};sl.img.src=sl.src});
+SLOTS.forEach(sl=>{sl.img=new Image();sl.img.decoding='async';sl.img.onload=()=>{sl.ok=true;colourFrom(sl.p);upload&&upload()};sl.img.src=sl.src});
 function drawAtlas(){
   const c=document.createElement('canvas');c.width=T*COLS;c.height=T*ROWS*2;const x=c.getContext('2d');
   for(const clean of [false,true])SLOTS.forEach((sl,i)=>{
@@ -990,7 +1014,7 @@ function checkLight(src,quiet){
 function fill(p,frame){
   const d=PROJECTS[p];
   cs.dataset.mode=mode;cs.dataset.shape=shape;cs.dataset.p=p;
-  cs.style.setProperty('--c1',d.c1);cs.style.setProperty('--c2',d.c2);cs.style.setProperty('--deep',d.deep);portal.style.setProperty('--deep',d.deep);
+  applyPage(d);
   heroImg.src=d.imgs[frame];checkLight(d.imgs[frame]);
   $('cs-title').textContent=d.name;
   $('cs-tags').innerHTML=d.tags.map(t=>`<li>${esc(t)}</li>`).join('');
@@ -1022,8 +1046,9 @@ function measureHero(){
 // the logo stays on case studies and fades out as the bottom of the header image scrolls up to it
 const logoEl=$('logo');
 function fadeLogo(){
-  if(cs.hidden||!cs.classList.contains('vis')){logoEl.style.opacity='';return}
+  if(cs.hidden||!cs.classList.contains('vis')){logoEl.style.opacity='';document.body.classList.remove('onlight');return}
   const hb=hero.getBoundingClientRect().bottom,lb=logoEl.getBoundingClientRect().bottom;
+  document.body.classList.toggle('onlight',cs.classList.contains('light')&&hb<70);
   logoEl.style.opacity=Math.max(0,Math.min(1,(hb-lb-8)/140)).toFixed(3);
 }
 cs.addEventListener('scroll',fadeLogo,{passive:true});
@@ -1082,7 +1107,7 @@ function closeProject(){
     sel.opening=false;sel.pan=null;sel.f0=null;
     sel.clean0=1;   // it lands as the centred tile, which shows no baked caption or shading
     measureHero();
-    cs.classList.remove('in');
+    cs.classList.remove('in');document.body.classList.remove('onlight');
     openV=1;render();                              // the animated image sits ready under the page image
     cs.classList.add('handoff','heroHidden');      // page goes see-through and its image fades out over it
     setTimeout(()=>{
