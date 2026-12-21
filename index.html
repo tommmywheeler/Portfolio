@@ -258,13 +258,14 @@ body.onlight #topfade{opacity:0}
 .story section:first-child{padding-top:0}
 .story .label{display:block;color:var(--mute);font-size:14px;margin-bottom:calc(var(--gap)*.5)}
 .story h2{font-size:clamp(28px,6vw,40px);line-height:1.08;font-weight:300;letter-spacing:-.02em;margin:0 0 var(--gap);text-wrap:balance}
-.gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:calc(var(--gap)*2)}
+.gallery{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:calc(var(--gap)*2)}
 .gallery>*{grid-column:span 3;position:relative;display:block;width:100%;aspect-ratio:1;object-fit:cover;overflow:hidden;background:linear-gradient(var(--a,160deg),var(--c1),var(--c2))}
 .gallery>.r43{grid-column:1/-1;aspect-ratio:4/3}
 .gallery>.r11{grid-column:1/-1}
 .gallery>.r43h{aspect-ratio:4/3}            /* two 4:3 side by side */
 .gallery>.sq3,.gallery>.third{grid-column:span 2}   /* three squares in a row */
 /* posts on heavy black get a hairline so they don't float on the black page */
+.gallery>.num{width:auto;height:auto;aspect-ratio:auto;grid-column:auto;overflow:visible;outline:none;position:absolute;z-index:2;margin:8px;padding:3px 8px;border-radius:999px;background:#fff;color:#000;font-size:12px;font-weight:600;line-height:1.3;pointer-events:none}
 .gallery>.dark{outline:1px solid rgba(255,255,255,.16);outline-offset:-1px}
 .gallery>.m{background:#0d0d0d}
 .gallery>.full{grid-column:1/-1}
@@ -299,6 +300,9 @@ body.onlight #topfade{opacity:0}
 /* v2: full-bleed tall image */
 #cs[data-mode="2"] .cs-bar{position:fixed;left:0;right:0;background:none}
 #cs[data-mode="2"] .cs-in{max-width:none;padding:0 0 80px}
+/* a wide cover (e.g. a 16:9 film) gets a header of its own shape, so nothing in it is cut */
+#cs[data-mode="2"] .hero.native{height:min(calc(100vw / var(--sa)),80vh);height:min(calc(100vw / var(--sa)),80svh)}
+.hero.native img,.hero.native video{left:0;top:0;width:100%;height:100%;transform:none;object-fit:cover}
 /* header height follows the window: square on phones (so a square cover shows whole), up to ~80% of the screen height on wider windows */
 #cs[data-mode="2"] .hero{width:100%;aspect-ratio:auto;height:min(100vw,80vh);height:min(100vw,80svh);border-radius:0;background:none}
 #cs[data-mode="2"] .cs-body{max-width:896px;margin:0 auto;padding:0 24px}
@@ -331,7 +335,7 @@ window.__showErr=show;addEventListener('error',e=>show((e.message||'Error')+(e.l
 const PROJECTS=[
   {name:'Placeholder',tags:['Packaging','Brand Identity','Print'],c1:'#e8a0a0',c2:'#c4473b',imgs:['img/snack.jpg']},
   {name:'Placeholder',     tags:['Brand Identity','Strategy','Packaging'],c1:'#6a9ab0',c2:'#3d6c82',imgs:['img/vitame.jpg']},
-  {name:'Scale',           tags:['Brand Identity','Animation','Social','Digital'],c1:'#6a4cff',c2:'#4a24f0',imgs:['img/scale/hero-poster.jpg'],video:'img/scale/hero.mp4',
+  {name:'Scale',           tags:['Brand Identity','Animation','Social','Digital'],c1:'#6a4cff',c2:'#4a24f0',imgs:['img/scale/hero-poster.jpg'],video:'img/scale/hero.mp4',asp:16/9,
    gallery:{dir:'img/scale/',items:[['wsite.mp4','16/9',1],['nsettle.mp4','16/9',1],['logo.jpg','4/3',0],['card.jpg','4/3',0],['hprize.jpg','1/1',3],['barsposter.jpg','1/1',3],['button.json','1/1',3,1],['palstripes.jpg','16/9',1],['phiring.jpg','4/5',0],['pstats.jpg','4/5',0],['bn1.mp4','3/1',1],['stboard.mp4','9/16',0],['ststat.mp4','9/16',0],['r2sys.mp4','4/3',0],['windsys.mp4','4/3',0],['r7hiring.jpg','1/1',3],['r7speaker.jpg','1/1',3],['palanim.json','1/1',3,1],['typewrite.json','16/9',1,1],['nsquare.mp4','1/1',1],['stmap.mp4','9/16',0],['stticker.mp4','9/16',0],['x17.mp4','4/5',0],['heat.json','4/5',0,1],['split.mp4','16/9',1],['stsettle.mp4','9/16',0],['gstorylabs.mp4','9/16',0]]}},
   {name:'Placeholder',tags:['Brand Identity','Strategy','Animation','Packaging','Website'],c1:'#9be07a',c2:'#2f7a3a',imgs:['img/wise-icon.jpg','img/wise-pack.jpg','img/wise-pocket.jpg','img/wise-table.jpg'],flick:true},
 ];
@@ -404,6 +408,9 @@ const projectAt=(cx,cy)=>mod(cx*2+cy,N); // neighbours never repeat
 const shiftOf=cx=>STAGGER&&!shape&&mod(cx,2)?0.5:0;
 const SLOTS=[];PROJECTS.forEach(p=>{p.slot=SLOTS.length;p.imgs.forEach(src=>SLOTS.push({src,p}))});
 // atlas grid: wide enough that the texture stays within 4096px (the limit on many phones)
+// which part of a source (aspect src) shows in a box of aspect disp, as a fraction of the stored frame
+const cropFor=(disp,src)=>{const r=disp/src;return r<1?[r,1]:[1,1/r]};
+const slotAsp=i=>{const sl=SLOTS[i];return sl&&sl.p.asp&&sl.src===sl.p.imgs[0]?sl.p.asp:1};
 let T=768;
 const COLS=Math.max(4,Math.ceil(Math.sqrt(SLOTS.length*2))),ROWS=Math.ceil(SLOTS.length/COLS),CLEAN=COLS*ROWS; // clean copies (no caption) sit after the captioned ones
 T=Math.min(T,Math.floor(4096/Math.max(COLS,ROWS*2)));
@@ -427,15 +434,19 @@ function drawAtlas(){
   const c=document.createElement('canvas');c.width=T*COLS;c.height=T*ROWS*2;const x=c.getContext('2d');
   for(const clean of [false,true])SLOTS.forEach((sl,i)=>{
     const j=i+(clean?CLEAN:0),ox=(j%COLS)*T,oy=Math.floor(j/COLS)*T,d=sl.p;
-    if(sl.ok){ // centre-crop to a square, never stretch
+    const sa=slotAsp(i);
+    if(sl.ok){
       const iw=sl.img.naturalWidth||sl.img.width,ih=sl.img.naturalHeight||sl.img.height,m=Math.min(iw,ih);
-      x.drawImage(sl.img,(iw-m)/2,(ih-m)/2,m,m,ox,oy,T,T);
+      if(sa!==1)x.drawImage(sl.img,0,0,iw,ih,ox,oy,T,T);   // whole frame kept; the shader crops it, so headers can show all of it
+      else x.drawImage(sl.img,(iw-m)/2,(ih-m)/2,m,m,ox,oy,T,T); // centre-crop to a square, never stretch
     }
     else{const g=x.createLinearGradient(ox,oy,ox+T,oy+T);g.addColorStop(0,d.c1);g.addColorStop(1,d.c2);x.fillStyle=g;x.fillRect(ox,oy,T,T)}
     if(clean)return;
     x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=28;x.shadowOffsetY=2;
     x.fillStyle='#fff';x.textBaseline='alphabetic';x.textAlign='left';x.globalAlpha=1;
-    x.font='600 46px "Inter", system-ui, sans-serif';x.fillText(d.name,ox+44,oy+T-50);
+    x.font='600 46px "Inter", system-ui, sans-serif';
+    if(sa!==1){const cw=cropFor(1,sa)[0];x.translate(ox+T*(1-cw)/2,0);x.scale(cw,1);x.fillText(d.name,44,oy+T-50)}
+    else x.fillText(d.name,ox+44,oy+T-50);
     x.restore();
     x.globalAlpha=1;x.textAlign='left';
   });
@@ -748,7 +759,7 @@ function render(){
       let slot=pr.slot;
       if(focusOn&&cx===fx&&cy===fy)slot+=flickFrame;
       if(shape){const fg=faceGeom(x,y);gl.uniform4f(loc.uMarg,...fg.m);gl.uniform4f(loc.uDN,...fg.n)}
-      gl.uniform2f(loc.uC,x,y);gl.uniform1f(loc.uIdx,slot);gl.uniform1f(loc.uSel,0);gl.uniform1f(loc.uClean,(sel&&sel.f0?cx===sel.f0[0]&&cy===sel.f0[1]:cx===fx&&cy===fy)?capW:0); // focused tile: name comes from the crisp overlay
+      gl.uniform2f(loc.uC,x,y);gl.uniform1f(loc.uIdx,slot);{const a=slotAsp(slot);if(a===1)gl.uniform2f(loc.uCrop,1,1);else gl.uniform2f(loc.uCrop,...cropFor(1,a))}gl.uniform1f(loc.uSel,0);gl.uniform1f(loc.uClean,(sel&&sel.f0?cx===sel.f0[0]&&cy===sel.f0[1]:cx===fx&&cy===fy)?capW:0); // focused tile: name comes from the crisp overlay
       gl.uniform1f(loc.uRad,shape?0:RADIUS);
       gl.uniform1f(loc.uDim,pressed&&pressed[0]===cx&&pressed[1]===cy?.85:1);
       gl.drawArrays(gl.TRIANGLES,0,vcount);
@@ -903,7 +914,7 @@ function v2State(){
   const lift=Math.sin(Math.PI*g);
   const asp=Math.pow(heroRect.w/heroRect.h,g),b=Math.min(1,g/0.6);
   return{spin:shape?0.3*g:0,img,shadow:[img[0],img[1]+img[3]*0.06*lift,img[2]*1.04,img[3]*1.04],lift,
-    warp:1-0.42*g,tilt:0.24*g,crop:asp<1?[asp,1]:[1,1/asp],bend:b*b*(3-2*b),imgRad:shape?0:RADIUS*(1-g)};
+    warp:1-0.42*g,tilt:0.24*g,crop:cropFor(asp,slotAsp(PROJECTS[sel.p].slot+sel.frame)),bend:b*b*(3-2*b),imgRad:shape?0:RADIUS*(1-g)};
 }
 // the project's colour grows out of the tile like a portal
 function updatePortal(){
@@ -927,12 +938,12 @@ function pushVideos(now){
     const v=vs.v;if(v.readyState<2||v.currentTime===vs.last)continue;
     if(now-vs.at<(COARSE?60:38))continue;   // ~16-26 updates a second is plenty for these clips
     vs.last=v.currentTime;vs.at=now;
-    const iw=v.videoWidth,ih=v.videoHeight,m=Math.min(iw,ih),x=vs.x;
+    const iw=v.videoWidth,ih=v.videoHeight,m=Math.min(iw,ih),x=vs.x,sa=slotAsp(vs.i),cw=cropFor(1,sa)[0];
     gl.bindTexture(gl.TEXTURE_2D,tex);
     for(const clean of [true,false]){
-      x.drawImage(v,(iw-m)/2,(ih-m)/2,m,m,0,0,T,T);
+      if(sa!==1)x.drawImage(v,0,0,iw,ih,0,0,T,T);else x.drawImage(v,(iw-m)/2,(ih-m)/2,m,m,0,0,T,T);
       if(!clean){x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=28;x.shadowOffsetY=2;x.fillStyle='#fff';x.textBaseline='alphabetic';x.textAlign='left';
-        x.font='600 46px "Inter", system-ui, sans-serif';x.fillText(vs.d.name,44,T-50);x.restore()}
+        x.font='600 46px "Inter", system-ui, sans-serif';x.translate(T*(1-cw)/2,0);x.scale(cw,1);x.fillText(vs.d.name,44,T-50);x.restore()}
       const j=vs.i+(clean?CLEAN:0);
       gl.texSubImage2D(gl.TEXTURE_2D,0,(j%COLS)*T,Math.floor(j/COLS)*T,gl.RGBA,gl.UNSIGNED_BYTE,vs.c);
     }
@@ -1060,6 +1071,7 @@ function fill(p,frame){
   cs.dataset.mode=mode;cs.dataset.shape=shape;cs.dataset.p=p;
   applyPage(d);
   heroImg.src=d.imgs[frame];checkLight(d.imgs[frame]);
+  {const sa=frame===0&&d.asp?d.asp:1;hero.classList.toggle('native',sa!==1);hero.style.setProperty('--sa',sa)}
   // a project with a moving cover: the same video that feeds its grid tile plays in the header, so the hand-off stays in sync
   for(const pr of PROJECTS)if(pr.vid)(pr===d?hero:vidPool).appendChild(pr.vid);
   $('cs-title').textContent=d.name;
@@ -1083,7 +1095,7 @@ function fill(p,frame){
       if(f.endsWith('.json'))return `<div class="${cl} lot" ${st} data-src="${src}"></div>`;
       return `<img class="${cl}" ${st} src="${src}" alt="" loading="lazy">`;
     }).join('');
-    galleryLive();markDark();setStory(false,true);return;
+    galleryLive();markDark();numberPosts();setStory(false,true);return;
   }
   const LAY=['r43','r43h','r43h','sq3','sq3','sq3','r11','sq','sq','r43'],RL={r43:'4:3',r43h:'4:3',r11:'1:1',sq:'1:1',sq3:'1:1'};
   let gi=0;
@@ -1091,7 +1103,7 @@ function fill(p,frame){
     const src=d.imgs[gi];if(src){gi++;return `<img class="${c}" src="${esc(src)}" alt="" loading="lazy">`}
     return `<div class="${c}" data-r="${RL[c]}" style="--a:${[160,200,135,225,180][i%5]}deg;opacity:${[.9,.75,.85,.7,.8][i%5]}"></div>`;
   }).join('');
-  setStory(false,true);
+  numberPosts();setStory(false,true);
 }
 // where the page's image sits right now, in lens space (centre-origin px)
 function measureHero(){
@@ -1160,6 +1172,17 @@ function markDark(){$('gallery').querySelectorAll('img.m,video.m').forEach(el=>{
   if(el.tagName==='IMG'){el.complete&&el.naturalWidth?go():el.addEventListener('load',go,{once:true})}
   else el.addEventListener('loadeddata',go,{once:true});
 })}
+// TEMPORARY: number every post so the order can be discussed (set SHOW_NUMBERS=false to hide)
+const SHOW_NUMBERS=true;
+function numberPosts(){
+  const g=$('gallery');g.querySelectorAll('.num').forEach(n=>n.remove());if(!SHOW_NUMBERS)return;
+  const items=[...g.children];
+  items.forEach((el,i)=>{const n=document.createElement('span');n.className='num';n.textContent=i+1;g.appendChild(n);n._for=el});
+  placeNumbers();
+}
+function placeNumbers(){$('gallery').querySelectorAll('.num').forEach(n=>{n.style.left=n._for.offsetLeft+'px';n.style.top=n._for.offsetTop+'px'})}
+addEventListener('resize',placeNumbers);
+if('ResizeObserver' in window)new ResizeObserver(placeNumbers).observe($('gallery'));   // also re-place once the page becomes visible
 let liveLots=[];
 function galleryLive(){liveLots.forEach(a=>{try{a.destroy()}catch(e){}});liveLots=[];if(!galIO)return;galIO.disconnect();$('gallery').querySelectorAll('video,.lot').forEach(el=>galIO.observe(el))}
 // a page opened straight from a link: no tile to fly from, so fade it in
