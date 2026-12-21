@@ -89,7 +89,7 @@ let W=innerWidth,H=innerHeight,mainW=0,mobile=false,step=0;
 function dimensions(){
  W=innerWidth;H=innerHeight;mobile=W<700;
  mainW=mobile?Math.min(W*.82,H*.49):Math.min(W*.46,H*.81,760);
- step=mobile?Math.min(H*.36,mainW*.83):Math.min(H*.46,mainW*.81);
+ step=mobile?Math.min(H*.51,mainW*1.22):Math.min(H*.57,mainW*1.06);
  reel.style.setProperty('--main-w',mainW+'px');
 }
 dimensions();
@@ -107,25 +107,42 @@ function baseInput(move,release,key,wheel){
 if(mode===2){
  // The absolute slot index is a ring position; project selection is its modulo.
  // A small window is recycled outside the viewport, so the loop never jumps.
- let position=0,target=0,snapAt=0;const slots=new Map();
+ const startOption=new URLSearchParams(location.search).get('option')==='b'?2:0;
+ let position=startOption,target=startOption,snapAt=0;const slots=new Map();
  // Art-directed, asymmetric compositions, with small seeded variations each
  // time around the reel. Each tuple is x, y, width, rotation, front layer.
- const scaleReel={
-  ...projects[0],cover:scale+'09-logo.jpg',video:scale+'reel/S109-brand-reel.mp4',
+ const scaleA={
+  ...projects[0],name:'SCALE — Option A',cover:scale+'09-logo.jpg',video:scale+'reel/S109-brand-reel.mp4',
   details:[
    {video:scale+'reel/25-cursor-heat.mp4',ratio:1},
    {video:scale+'31-dot-globe.mp4',ratio:1},
    {video:scale+'reel/S21-palette.mp4',ratio:1},
-   {video:scale+'16-robot-system.mp4',ratio:4/3}
+   {video:scale+'16-robot-system.mp4',ratio:4/3},
+   {video:scale+'23-orange-yellow.mp4',ratio:1}
   ]
  };
+ const scaleB={
+  ...projects[0],name:'SCALE — Option B',cover:scale+'09-logo.jpg',video:scale+'reel/S109-brand-reel.mp4',
+  details:[
+   {video:scale+'reel/scale-mono2.mp4',ratio:1},
+   {src:scale+'reel/S34-speaker.jpg',ratio:1},
+   {src:scale+'27-leaderboard.webp',ratio:1},
+   {video:scale+'23-orange-yellow.mp4',ratio:1},
+   {video:scale+'08-website-60fps.mp4',ratio:16/9},
+   {src:scale+'reel/portrait.jpg',ratio:1}
+  ]
+ };
+ // Keep both SCALE variants in one loop, separated by the placeholder projects.
+ const reelProjects=[scaleA,projects[1],scaleB,projects[2]];
  const layouts=[
-  {desktop:[[-.66,-.22,.29,0,0],[-.75,.09,.23,0,1],[.66,-.22,.24,0,1],[.76,.08,.34,0,0]],
-   mobile:[[-.32,-.39,.27,0,0],[-.36,.34,.22,0,1],[.34,-.34,.23,0,1],[.32,.39,.30,0,0]]},
-  {desktop:[[-.72,-.13,.23,0,0],[-.51,.19,.18,0,1],[.62,-.27,.35,0,0],[.79,.09,.25,0,0],[-.77,.14,.28,0,0],[.52,.28,.17,0,1]],
-   mobile:[[-.39,-.34,.20,0,0],[-.36,.29,.17,0,1],[.30,-.39,.32,0,0],[.36,.35,.23,0,0],[-.04,.43,.23,0,0],[.04,-.49,.17,0,1]]},
-  {desktop:[[-.71,-.13,.33,0,0],[.57,-.21,.22,0,1],[-.57,.20,.16,0,1],[.73,.09,.32,0,0]],
-   mobile:[[-.29,-.38,.30,0,0],[.34,-.29,.19,0,1],[-.36,.31,.17,0,1],[.33,.39,.29,0,0]]}
+  {desktop:[[-.60,-.31,.30,0,0],[-.78,.04,.25,0,1],[.65,-.31,.25,0,1],[.76,.25,.34,0,0],[-.59,.35,.22,0,1]],
+   mobile:[[-.30,-.49,.27,0,0],[-.38,.10,.23,0,1],[.34,-.39,.23,0,1],[.32,.50,.30,0,0],[-.30,.48,.22,0,1]]},
+  {desktop:[[-.72,-.29,.23,0,0],[-.51,.15,.18,0,1],[.62,-.35,.35,0,0],[.79,.04,.25,0,0],[-.77,.32,.28,0,0],[.52,.36,.17,0,1]],
+   mobile:[[-.37,-.48,.20,0,0],[-.36,.29,.17,0,1],[.30,-.49,.32,0,0],[.36,.20,.23,0,0],[-.04,.52,.23,0,0],[.04,-.57,.17,0,1]]},
+  {desktop:[[-.64,-.31,.30,0,0],[.66,-.32,.28,0,1],[-.77,.04,.27,0,1],[.79,.04,.23,0,0],[.58,.35,.36,0,1],[-.60,.36,.29,0,0]],
+   mobile:[[-.32,-.50,.30,0,0],[.32,-.43,.28,0,1],[-.37,.10,.27,0,1],[.37,.13,.23,0,0],[.26,.52,.36,0,1],[-.29,.50,.29,0,0]]},
+  {desktop:[[-.71,-.29,.33,0,0],[.57,-.30,.22,0,1],[-.57,.30,.16,0,1],[.73,.28,.32,0,0]],
+   mobile:[[-.29,-.48,.30,0,0],[.34,-.39,.19,0,1],[-.36,.43,.17,0,1],[.33,.48,.29,0,0]]}
  ];
  const rand=(i,j,k)=>{const n=Math.sin((i+11)*91.137+(j+3)*63.731+k*17.177)*43758.5453;return n-Math.floor(n)};
  let pointerX=0,pointerY=0,lookX=0,lookY=0;
@@ -137,7 +154,7 @@ if(mode===2){
  const resetLook=()=>{pointerX=pointerY=0};
  stage.addEventListener('pointerleave',resetLook);addEventListener('blur',resetLook);
  function create(i){
-  const p=mod(i,projects.length),project=p===0?scaleReel:projects[p],layout=layouts[p],el=document.createElement('article');el.className='reel-slot';el.setAttribute('aria-label',project.name);
+  const p=mod(i,reelProjects.length),project=reelProjects[p],layout=layouts[p],el=document.createElement('article');el.className='reel-slot';el.setAttribute('aria-label',project.name);
   const cover=asset(project.cover,project.name,project.color,null,project.video,true);cover.classList.add('cover');el.append(cover);
   const back=document.createElement('div'),front=document.createElement('div');
   back.className='details back';front.className='details front';back.setAttribute('aria-hidden','true');front.setAttribute('aria-hidden','true');
@@ -151,6 +168,9 @@ if(mode===2){
   // first visual leads, and the rest follow at slightly irregular intervals.
   [...children].sort((a,b)=>a.order-b.order).forEach((art,rank)=>{
    art.enterDelay=40+rank*99+art.order*45;
+   art.exitDelay=(children.length-1-rank)*68+(1-art.order)*22;
+   art.exitDuration=lerp(175,290,art.order);
+   art.exitFrom=0;
   });
   el.append(back,front);
   reel.append(el);const slot={el,cover,details:children};slots.set(i,slot);return slot;
@@ -172,32 +192,39 @@ if(mode===2){
   for(const [i,s] of slots){if(Math.abs(i-nearest)>2){playback(s.cover,false);s.details.forEach(({a})=>playback(a,false));s.el.remove();slots.delete(i)}}
   for(let i=nearest-2;i<=nearest+2;i++){
    const s=slots.get(i)||create(i),d=i-position,a=Math.abs(d);
-   const focus=ease(clamp(1-a/.78,0,1)),magnify=lerp(.64,1,Math.exp(-a*a*1.8));
+   const focus=ease(clamp(1-a/.78,0,1)),magnify=lerp(.75,1,Math.exp(-a*a*2.8));
    const y=Math.sign(d)*step*(a<1?a:1+(a-1)*.73);
    const tilt=reduced?0:-Math.sign(d)*Math.min(a,1.7)*12;
-   const gaze=reduced||mobile?0:lerp(.55,1,focus),rx=tilt-lookY*6.5*gaze,ry=lookX*8.0*gaze;
-   s.el.style.transform='translate3d(calc(-50% + '+(lookX*6*gaze)+'px),calc(-50% + '+(y+lookY*4*gaze)+'px),0) perspective(1050px) rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+magnify+')';
-   s.el.style.opacity=String(clamp(1-a*.16,0,1));s.el.style.zIndex=String(100-Math.round(a*20));s.el.setAttribute('aria-hidden',i===nearest?'false':'true');
+   const gaze=reduced||mobile?0:lerp(.55,1,focus),rx=tilt-lookY*10*gaze,ry=lookX*12*gaze;
+   s.el.style.transform='translate3d(calc(-50% + '+(lookX*9*gaze)+'px),calc(-50% + '+(y+lookY*6*gaze)+'px),0) perspective(1050px) rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+magnify+')';
+   s.el.style.opacity=String(lerp(.65,1,focus));s.el.style.zIndex=String(100-Math.round(a*20));s.el.setAttribute('aria-hidden',i===nearest?'false':'true');
    // Emphasise the selected cover without scaling up its surrounding cards.
    const heroScale=1+(mobile?.14:.27)*focus;
    s.cover.style.transform='translateZ(0) scale('+heroScale+')';
    playback(s.cover,focus>.62&&!document.hidden);
-   if(focus>.55){if(s.activeSince==null)s.activeSince=now}else s.activeSince=null;
+   if(focus>.60){
+    if(s.activeSince==null){s.activeSince=now;s.exitSince=null}
+   }else if(s.activeSince!=null){
+    s.activeSince=null;s.exitSince=now;
+    s.details.forEach(art=>{art.exitFrom=art.motion});
+   }
    // Each artwork has its own offset, scale, layer, and curved emergence.
    // The same position is reused while scrolling back; a new loop gets a slight variation.
    s.details.forEach((art,j)=>{
-    const {a:detail,d:media,desktop,mobileLayout,jx,jy,size,curve,enterDelay,duration}=art;
+    const {a:detail,d:media,desktop,mobileLayout,jx,jy,size,curve,enterDelay,duration,exitDelay,exitDuration,exitFrom}=art;
     const layout=mobile?mobileLayout:desktop;
     const [lx,ly,lw,,front]=layout;
     const active=s.activeSince!=null,elapsed=active?now-s.activeSince:0;
     const entrance=active?ease(clamp((elapsed-enterDelay)/duration,0,1))*ease(clamp(focus/.88,0,1)):0;
     // The reel can be interrupted at any moment: smoothly retract from
     // the current position and cancel all arrivals that have not started.
-    const desired=reduced?(active?1:0):entrance;
-    art.motion=lerp(art.motion,desired,reduced?1:1-Math.pow(active?.72:.66,dt/16.67));
+    const exitElapsed=s.exitSince!=null?now-s.exitSince:Infinity;
+    const departure=exitFrom*(1-ease(clamp((exitElapsed-exitDelay)/exitDuration,0,1)));
+    const desired=reduced?(active?1:0):(active?entrance:departure);
+    art.motion=lerp(art.motion,desired,reduced?1:1-Math.pow(active?.72:.64,dt/16.67));
     if(!active&&art.motion<.002)art.motion=0;
     const progress=art.motion;
-    playback(detail,active&&(reduced||elapsed>Math.max(0,enterDelay-100))&&!document.hidden);
+    playback(detail,((active&&(reduced||elapsed>Math.max(0,enterDelay-100)))||(!active&&art.motion>.03))&&!document.hidden);
     if(progress<.002){detail.style.opacity='0';return}
     const width=mainW*Math.max(mobile?.32:.35,lw*size*1.40),height=width/media.ratio;
     const padding=mobile?6:22;
@@ -206,7 +233,7 @@ if(mode===2){
     const y=(ly+jy*(mobile?.55:1))*mainW;
     const bend=Math.sin(progress*Math.PI)*curve*mainW;
     const fromX=x*.20,fromY=y*.20;
-    const parallax=reduced||mobile?0:(front?13:5.8)*progress;
+    const parallax=reduced||mobile?0:(front?22:10)*progress;
     const tx=lerp(fromX,x,progress)+bend+lookX*parallax;
     const ty=lerp(fromY,y,progress)+bend*(j%2?-.72:.72)+lookY*parallax;
     detail.style.width=width+'px';detail.style.height=height+'px';
