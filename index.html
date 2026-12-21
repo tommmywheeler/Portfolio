@@ -340,10 +340,9 @@ window.__showErr=show;addEventListener('error',e=>show((e.message||'Error')+(e.l
 {
 const PROJECTS=[
   {name:'Placeholder',tags:['Packaging','Brand Identity','Print'],c1:'#e8a0a0',c2:'#c4473b',imgs:['img/snack.jpg']},
-  {name:'Placeholder',     tags:['Brand Identity','Strategy','Packaging'],c1:'#6a9ab0',c2:'#3d6c82',imgs:['img/vitame.jpg']},
-  {name:'Scale',           tags:['Brand Identity','Animation','Social','Digital'],c1:'#6a4cff',c2:'#4a24f0',imgs:['img/scale/02-thumbnail.jpg'],video:'img/scale/02-settle.mp4',asp:16/9,
-   gallery:{dir:'img/scale/',items:[["09-logo.jpg","4/3",0],["21-palette.json","4/3",0],["04-typewrite.json","16/9",1,-1],["05-source-to-dots.mp4","16/9",1],["22-blue-teal.mp4","1/1",3],["23-orange-yellow.mp4","1/1",3],["24-pink-green.mp4","1/1",3],["03-orbit.mp4","16/9",1,-1],["08-website-60fps.mp4","16/9",1],["16-robot-system.mp4","4/3",0,-1],["17-wind-system.mp4","4/3",0,1],["67A-social-carousel.mp4","1/1",3],["75A-story-sequence.mp4","1/1",3],["75B-settled-story.mp4","1/1",3],["19-button.json","1/1",3,1],["25-cursor-heat.json","1/1",3,1],["20-dissolve.json","1/1",3,-1],["47-banner.json","3/1",1,1],["31-dot-globe.mp4","1/1",3,1],["32-bars.json","1/1",3,1],["33-line.json","1/1",3,1],["26-stat.webp","1/1",3],["27-leaderboard.webp","1/1",3],["18-robot.webp","1/1",3],["13-research.webp","4/3",0],["14-subjects.webp","4/3",0],["79-photo-card.webp","4/3",0]]}},
   {name:'Placeholder',tags:['Brand Identity','Strategy','Animation','Packaging','Website'],c1:'#9be07a',c2:'#2f7a3a',imgs:['img/wise-icon.jpg','img/wise-pack.jpg','img/wise-pocket.jpg','img/wise-table.jpg'],flick:true},
+  {name:'Scale',           tags:['Brand Identity','Animation','Social','Digital'],c1:'#6a4cff',c2:'#4a24f0',imgs:['img/scale/09-logo.jpg'],video:'img/scale/S108-brand-reel.mp4',asp:1,
+   gallery:{dir:'img/scale/',items:[["09-logo.jpg","4/3",0],["21-palette.json","4/3",0],["04-typewrite.json","16/9",1,-1],["05-source-to-dots.mp4","16/9",1],["22-blue-teal.mp4","1/1",3],["23-orange-yellow.mp4","1/1",3],["24-pink-green.mp4","1/1",3],["03-orbit.mp4","16/9",1,-1],["08-website-60fps.mp4","16/9",1],["16-robot-system.mp4","4/3",0,-1],["17-wind-system.mp4","4/3",0,1],["67A-social-carousel.mp4","1/1",3],["75A-story-sequence.mp4","1/1",3],["75B-settled-story.mp4","1/1",3],["19-button.json","1/1",3,1],["25-cursor-heat.json","1/1",3,1],["20-dissolve.json","1/1",3,-1],["47-banner.json","3/1",1,1],["31-dot-globe.mp4","1/1",3,1],["32-bars.json","1/1",3,1],["33-line.json","1/1",3,1],["26-stat.webp","1/1",3],["27-leaderboard.webp","1/1",3],["18-robot.webp","1/1",3],["13-research.webp","4/3",0],["14-subjects.webp","4/3",0],["79-photo-card.webp","4/3",0]]}},
 ];
 // ---- tuning ----
 const LENS=0.68;      // lens radius as a multiple of the half-diagonal (lower = more curve)
@@ -447,14 +446,6 @@ function drawAtlas(){
       else x.drawImage(sl.img,(iw-m)/2,(ih-m)/2,m,m,ox,oy,T,T); // centre-crop to a square, never stretch
     }
     else{const g=x.createLinearGradient(ox,oy,ox+T,oy+T);g.addColorStop(0,d.c1);g.addColorStop(1,d.c2);x.fillStyle=g;x.fillRect(ox,oy,T,T)}
-    if(clean)return;
-    x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=28;x.shadowOffsetY=2;
-    x.fillStyle='#fff';x.textBaseline='alphabetic';x.textAlign='left';x.globalAlpha=1;
-    x.font='600 46px "Inter", system-ui, sans-serif';
-    if(sa!==1){const cw=cropFor(1,sa)[0];x.translate(ox+T*(1-cw)/2,0);x.scale(cw,1);x.fillText(d.name,44,oy+T-50)}
-    else x.fillText(d.name,ox+44,oy+T-50);
-    x.restore();
-    x.globalAlpha=1;x.textAlign='left';
   });
   return c;
 }
@@ -634,7 +625,7 @@ if(gl){
     dirty=true};
   upload();
   document.fonts&&document.fonts.load('600 46px "Inter"').then(upload).catch(()=>{});
-  // feed each video cover into its tile: the clean copy and the captioned copy, a few dozen times a second
+  // Feed each video cover into both atlas slots, a few dozen times a second.
   SLOTS.forEach((sl,i)=>{const d=sl.p;if(!d.video||sl.src!==d.imgs[0])return;
     if(!d.vid){const v=document.createElement('video');v.src=d.video;v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.autoplay=true;v.preload='auto';vidPool.appendChild(v);d.vid=v;const pr=v.play();pr&&pr.catch(()=>{})}
     const c=document.createElement('canvas');c.width=c.height=T;
@@ -873,26 +864,8 @@ function faceGeom(x,y){
   const n=v=>Math.max(2,Math.round(v/DOTPX));   // dots per edge so the gap between dots stays the same on screen
   return{m:[cl(M/(wA*hL/hA)),cl(M/(wA*hR/hA)),cl(M/(hA*wT/wA)),cl(M/(hA*wB/wA))],n:[n(hL),n(hR),n(wT),n(wB)]};
 }
-// the focused project's name as real text, pinned to its tile's bottom-left so it stays sharp
-function updateCaption(fx,fy,fd){
-  let cx=fx,cy=fy,target;
-  if(view!=='test')target=0;
-  else if(sel){
-    // opening: the name on the tile that was in focus fades out as the transition starts
-    if(sel.f0){[cx,cy]=sel.f0;target=(sel.cap0||0)*(1-Math.min(1,openV/0.3))}else target=0;
-  }else target=1-Math.min(1,Math.max(0,(fd/P-0.1)/0.35));
-  // the focused tile's image stays caption-free; the sharp text on top fades in and out smoothly
-  capW=sel?(sel.f0?sel.cap0||0:0):target;
-  capShow+=(target-capShow)*0.18;if(Math.abs(target-capShow)<0.004)capShow=target;else dirty=true;
-  if(capShow<=0.004){if(capEl.style.opacity!=='0')capEl.style.opacity=0;return}
-  const [x,y]=cellPos(cx,cy),u=-0.5+44/768,v=0.5-50/768;
-  const p=vert(x,y,u,v),a=vert(x,y,-0.5,v),b=vert(x,y,0.5,v),w=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  const name=PROJECTS[projectAt(cx,cy)].name;
-  if(name!==capName){capName=name;capEl.textContent=name}
-  capEl.style.fontSize=(w*46/768).toFixed(2)+'px';
-  capEl.style.transform=`translate(${(W/2+p[0]).toFixed(1)}px,${(H/2+p[1]).toFixed(1)}px) translateY(-.78em)`;
-  capEl.style.opacity=capShow.toFixed(3);
-}
+// Artwork-only thumbnails: no project names on the navigation.
+function updateCaption(){capW=capShow=0;capEl.style.opacity=0}
 // arrow keys: glide exactly one project over (presses queue up from where the last one is heading)
 function step(dx,dy){
   if(busy())return;
@@ -944,12 +917,10 @@ function pushVideos(now){
     const v=vs.v;if(v.readyState<2||v.currentTime===vs.last)continue;
     if(now-vs.at<(COARSE?60:38))continue;   // ~16-26 updates a second is plenty for these clips
     vs.last=v.currentTime;vs.at=now;
-    const iw=v.videoWidth,ih=v.videoHeight,m=Math.min(iw,ih),x=vs.x,sa=slotAsp(vs.i),cw=cropFor(1,sa)[0];
+    const iw=v.videoWidth,ih=v.videoHeight,m=Math.min(iw,ih),x=vs.x,sa=slotAsp(vs.i);
     gl.bindTexture(gl.TEXTURE_2D,tex);
     for(const clean of [true,false]){
       if(sa!==1)x.drawImage(v,0,0,iw,ih,0,0,T,T);else x.drawImage(v,(iw-m)/2,(ih-m)/2,m,m,0,0,T,T);
-      if(!clean){x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=28;x.shadowOffsetY=2;x.fillStyle='#fff';x.textBaseline='alphabetic';x.textAlign='left';
-        x.font='600 46px "Inter", system-ui, sans-serif';x.translate(T*(1-cw)/2,0);x.scale(cw,1);x.fillText(vs.d.name,44,T-50);x.restore()}
       const j=vs.i+(clean?CLEAN:0);
       gl.texSubImage2D(gl.TEXTURE_2D,0,(j%COLS)*T,Math.floor(j/COLS)*T,gl.RGBA,gl.UNSIGNED_BYTE,vs.c);
     }
@@ -1337,6 +1308,6 @@ addEventListener('resize',()=>{size();if(sel&&!anim){measureHero()}});
 size();route();requestAnimationFrame(loop);
 }
 </script>
-<script src="img/scale/02-cover-hd.js"></script>
+
 </body>
 </html>
