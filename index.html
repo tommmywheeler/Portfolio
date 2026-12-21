@@ -258,10 +258,14 @@ body.onlight #topfade{opacity:0}
 .story section:first-child{padding-top:0}
 .story .label{display:block;color:var(--mute);font-size:14px;margin-bottom:calc(var(--gap)*.5)}
 .story h2{font-size:clamp(28px,6vw,40px);line-height:1.08;font-weight:300;letter-spacing:-.02em;margin:0 0 var(--gap);text-wrap:balance}
-.gallery{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:calc(var(--gap)*2)}
-.gallery>*{position:relative;display:block;width:100%;aspect-ratio:1;object-fit:cover;overflow:hidden;background:linear-gradient(var(--a,160deg),var(--c1),var(--c2))}
+.gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:calc(var(--gap)*2)}
+.gallery>*{grid-column:span 3;position:relative;display:block;width:100%;aspect-ratio:1;object-fit:cover;overflow:hidden;background:linear-gradient(var(--a,160deg),var(--c1),var(--c2))}
 .gallery>.r43{grid-column:1/-1;aspect-ratio:4/3}
 .gallery>.r11{grid-column:1/-1}
+.gallery>.r43h{aspect-ratio:4/3}            /* two 4:3 side by side */
+.gallery>.sq3,.gallery>.third{grid-column:span 2}   /* three squares in a row */
+/* posts on heavy black get a hairline so they don't float on the black page */
+.gallery>.dark{outline:1px solid rgba(255,255,255,.16);outline-offset:-1px}
 .gallery>.m{background:#0d0d0d}
 .gallery>.full{grid-column:1/-1}
 .gallery>.lot svg,.gallery>.lot canvas{display:block;width:100%!important;height:100%!important}
@@ -328,7 +332,7 @@ const PROJECTS=[
   {name:'Placeholder',tags:['Packaging','Brand Identity','Print'],c1:'#e8a0a0',c2:'#c4473b',imgs:['img/snack.jpg']},
   {name:'Placeholder',     tags:['Brand Identity','Strategy','Packaging'],c1:'#6a9ab0',c2:'#3d6c82',imgs:['img/vitame.jpg']},
   {name:'Scale',           tags:['Brand Identity','Animation','Social','Digital'],c1:'#6a4cff',c2:'#4a24f0',imgs:['img/scale/hero-poster.jpg'],video:'img/scale/hero.mp4',
-   gallery:{dir:'img/scale/',items:[['wsite.mp4','16/9',1],['logo.jpg','4/3',1],['nsettle.mp4','16/9',1],['hprize.jpg','1/1',0],['barsposter.jpg','1/1',0],['palstripes.jpg','16/9',1],['phiring.jpg','4/5',0],['pstats.jpg','4/5',0],['bn1.mp4','3/1',1],['stboard.mp4','9/16',0],['ststat.mp4','9/16',0],['r2sys.mp4','4/3',1],['r7hiring.jpg','1/1',0],['r7speaker.jpg','1/1',0],['typewrite.json','16/9',1],['button.json','1/1',0],['palanim.json','1/1',0],['nsquare.mp4','1/1',1],['stmap.mp4','9/16',0],['stticker.mp4','9/16',0],['card.jpg','4/3',1],['x17.mp4','4/5',0],['heat.json','4/5',0],['split.mp4','16/9',1],['stsettle.mp4','9/16',0],['gstorylabs.mp4','9/16',0],['windsys.mp4','4/3',1]]}},
+   gallery:{dir:'img/scale/',items:[['wsite.mp4','16/9',1],['nsettle.mp4','16/9',1],['logo.jpg','4/3',0],['card.jpg','4/3',0],['hprize.jpg','1/1',3],['barsposter.jpg','1/1',3],['button.json','1/1',3,1],['palstripes.jpg','16/9',1],['phiring.jpg','4/5',0],['pstats.jpg','4/5',0],['bn1.mp4','3/1',1],['stboard.mp4','9/16',0],['ststat.mp4','9/16',0],['r2sys.mp4','4/3',0],['windsys.mp4','4/3',0],['r7hiring.jpg','1/1',3],['r7speaker.jpg','1/1',3],['palanim.json','1/1',3,1],['typewrite.json','16/9',1,1],['nsquare.mp4','1/1',1],['stmap.mp4','9/16',0],['stticker.mp4','9/16',0],['x17.mp4','4/5',0],['heat.json','4/5',0,1],['split.mp4','16/9',1],['stsettle.mp4','9/16',0],['gstorylabs.mp4','9/16',0]]}},
   {name:'Placeholder',tags:['Brand Identity','Strategy','Animation','Packaging','Website'],c1:'#9be07a',c2:'#2f7a3a',imgs:['img/wise-icon.jpg','img/wise-pack.jpg','img/wise-pocket.jpg','img/wise-table.jpg'],flick:true},
 ];
 // ---- tuning ----
@@ -1073,15 +1077,15 @@ function fill(p,frame){
   }).join('');
   // mockup gallery: 4:3, pairs of squares and full-width squares; the project's photos first, then placeholders
   if(d.gallery){ // a real set: images, looping videos and Lottie animations at their own shapes (pairs share one shape)
-    $('gallery').innerHTML=d.gallery.items.map(([f,r,full])=>{
-      const src=esc(d.gallery.dir+f),st=`style="aspect-ratio:${r}"`,cl=full?'m full':'m';
+    $('gallery').innerHTML=d.gallery.items.map(([f,r,span,dark])=>{
+      const src=esc(d.gallery.dir+f),st=`style="aspect-ratio:${r}"`,cl='m'+(span===1?' full':span===3?' third':'')+(dark?' dark':'');
       if(f.endsWith('.mp4'))return `<video class="${cl}" ${st} src="${src}" muted loop playsinline preload="none"></video>`;
       if(f.endsWith('.json'))return `<div class="${cl} lot" ${st} data-src="${src}"></div>`;
       return `<img class="${cl}" ${st} src="${src}" alt="" loading="lazy">`;
     }).join('');
-    galleryLive();setStory(false,true);return;
+    galleryLive();markDark();setStory(false,true);return;
   }
-  const LAY=['r43','sq','sq','r11','r43','sq','sq','r43','sq','sq'],RL={r43:'4:3',r11:'1:1',sq:'1:1'};
+  const LAY=['r43','r43h','r43h','sq3','sq3','sq3','r11','sq','sq','r43'],RL={r43:'4:3',r43h:'4:3',r11:'1:1',sq:'1:1',sq3:'1:1'};
   let gi=0;
   $('gallery').innerHTML=LAY.map((c,i)=>{
     const src=d.imgs[gi];if(src){gi++;return `<img class="${c}" src="${esc(src)}" alt="" loading="lazy">`}
@@ -1146,6 +1150,16 @@ const galIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.for
     }else el._anim&&el._anim.pause();
   }
 }),{root:cs,rootMargin:'200px 0px'}):null;
+// spot posts that are mostly black around the edges and give them the hairline
+function edgeDark(src){const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d',{willReadFrequently:true});
+  try{const w=src.videoWidth||src.naturalWidth,h=src.videoHeight||src.naturalHeight;x.drawImage(src,0,0,w,h,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let n=0,k=0;
+    for(let y=0;y<24;y++)for(let X=0;X<24;X++){if(y>1&&y<22&&X>1&&X<22)continue;const i=(y*24+X)*4;n++;if(d[i]+d[i+1]+d[i+2]<60)k++}
+    return k/n>0.6}catch(e){return false}}
+function markDark(){$('gallery').querySelectorAll('img.m,video.m').forEach(el=>{
+  const go=()=>{if(edgeDark(el))el.classList.add('dark')};
+  if(el.tagName==='IMG'){el.complete&&el.naturalWidth?go():el.addEventListener('load',go,{once:true})}
+  else el.addEventListener('loadeddata',go,{once:true});
+})}
 let liveLots=[];
 function galleryLive(){liveLots.forEach(a=>{try{a.destroy()}catch(e){}});liveLots=[];if(!galIO)return;galIO.disconnect();$('gallery').querySelectorAll('video,.lot').forEach(el=>galIO.observe(el))}
 // a page opened straight from a link: no tile to fly from, so fade it in
