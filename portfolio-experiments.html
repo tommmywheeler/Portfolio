@@ -55,7 +55,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mod=(v,n)=>((v%n)+n)%n,lerp=(a,b,
 const scale='img/scale/';
 const projects=[
  {name:'SCALE',type:'Brand identity · Motion',color:'#5e49e4',cover:scale+'02-thumbnail.jpg',video:scale+'02-settle.mp4',details:[
-  {src:scale+'09-logo.jpg',ratio:4/3},{src:scale+'26-stat.webp',ratio:1},{src:scale+'13-research.webp',ratio:4/3},{src:scale+'79-photo-card.webp',ratio:4/3},{src:scale+'27-leaderboard.webp',ratio:1},{src:scale+'14-subjects.webp',ratio:4/3}]},
+  {src:scale+'09-logo.jpg',ratio:4/3},{src:scale+'18-robot.webp',ratio:1},{src:scale+'13-research.webp',ratio:4/3},{src:scale+'79-photo-card.webp',ratio:4/3},{src:scale+'27-leaderboard.webp',ratio:1},{src:scale+'14-subjects.webp',ratio:4/3}]},
  {name:'Wise',type:'Placeholder · Brand identity',color:'#9be07a',cover:'img/wise-pack.jpg',details:[
   {src:'img/wise-icon.jpg',ratio:1},{src:'img/wise-pocket.jpg',ratio:3/4},{src:'img/wise-table.jpg',ratio:4/3},{src:'img/wise-pack.jpg',ratio:1,pos:'20% 50%'},{src:'img/wise-table.jpg',ratio:3/4,pos:'80% 50%'},{src:'img/wise-icon.jpg',ratio:4/3,pos:'50% 70%'}]},
  {name:'Packaging',type:'Placeholder · Art direction',color:'#b97b73',cover:'img/snack.jpg',details:[
@@ -63,7 +63,7 @@ const projects=[
 ];
 function asset(src,alt,color,pos,video){
  const el=document.createElement('div');el.className='asset';el.style.setProperty('--fallback',color);
- const image=new Image();image.src=src;image.alt=alt;image.decoding='async';if(pos)image.style.objectPosition=pos;
+ const image=new Image();image.src=src;image.alt=alt;image.decoding='async';image.addEventListener('error',()=>{image.style.display='none'},{once:true});if(pos)image.style.objectPosition=pos;
  el.append(image);
  if(video&&!reduced){const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.preload='none';v.dataset.src=video;v.setAttribute('aria-hidden','true');el.append(v)}
  return el;
@@ -199,7 +199,7 @@ if(mode===2){
  (dx,dy)=>{ty-=dx*.0028;tp=clamp(tp-dy*.0028,-1.15,1.15);if(Math.abs(dx)<Math.abs(dy)*.12)ty-=dy*.0014});
  function render(dt){
   const alpha=reduced?1:1-Math.pow(.83,dt/16.67);yaw=lerp(yaw,ty,alpha);pitch=lerp(pitch,tp,alpha);
-  const radius=Math.min(W*.43,H*.52),unit=radius*(mobile?.31:.35),camera=3.55;
+  const radius=Math.min(W*.43,H*.43),unit=radius*(mobile?.31:.35),camera=3.55;
   for(const t of art){
    const theta=t.angle+yaw,lat=t.latitude;
    const x=Math.cos(lat)*Math.sin(theta),y0=Math.sin(lat),z0=Math.cos(lat)*Math.cos(theta);
