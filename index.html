@@ -295,7 +295,8 @@ body.onlight #topfade{opacity:0}
 /* v2: full-bleed tall image */
 #cs[data-mode="2"] .cs-bar{position:fixed;left:0;right:0;background:none}
 #cs[data-mode="2"] .cs-in{max-width:none;padding:0 0 80px}
-#cs[data-mode="2"] .hero{width:100%;aspect-ratio:1/2;max-height:88vh;max-height:88svh;border-radius:0;background:none}
+/* header height follows the window: square on phones (so a square cover shows whole), up to ~80% of the screen height on wider windows */
+#cs[data-mode="2"] .hero{width:100%;aspect-ratio:auto;height:min(100vw,80vh);height:min(100vw,80svh);border-radius:0;background:none}
 #cs[data-mode="2"] .cs-body{max-width:896px;margin:0 auto;padding:0 24px}
 
 </style>
