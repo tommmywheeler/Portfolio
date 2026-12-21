@@ -8,6 +8,7 @@
 *{box-sizing:border-box}
 :root{font-family:Arial,Helvetica,sans-serif;color:#f4f4f4;background:#101010;--ease:cubic-bezier(.2,.75,.2,1)}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+body[data-mode="2"]{background:#fff;color:#171717}
 body[data-mode="3"]{background:#eeedeb;color:#171717}
 #stage{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;outline:none}
 #stage.dragging{cursor:grabbing}
@@ -28,8 +29,11 @@ body[data-mode="3"]{background:#eeedeb;color:#171717}
 .reel-slot .meta{z-index:3;transform:translateZ(14px)}
 .detail{position:absolute;left:50%;top:50%;will-change:transform,opacity;box-shadow:0 14px 35px #0008;transform-origin:center;pointer-events:none}
 .meta{position:absolute;top:100%;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:10px 0 0;font-size:11px;letter-spacing:.02em;line-height:1;color:#aaa;white-space:nowrap;pointer-events:none}
-.meta b{font-weight:400;color:#eee}
-#reel::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1000;background:linear-gradient(to bottom,#101010 0%,#10101000 13%,#10101000 87%,#101010 100%)}
+.meta b{font-weight:400;color:#171717}
+body[data-mode="2"] .meta{color:#777}
+body[data-mode="2"] .cover{box-shadow:0 10px 32px #00000016}
+body[data-mode="2"] .detail{box-shadow:0 9px 25px #00000020}
+#reel::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1000;background:linear-gradient(to bottom,#fff 0%,#fff0 13%,#fff0 87%,#fff 100%)}
 #space{background:radial-gradient(ellipse at 50% 42%,#f9f8f7 0%,#eeedeb 62%,#e4e3e0 100%)}
 .tile{position:absolute;left:50%;top:50%;border:0;padding:0;outline:0;background:none;cursor:pointer;will-change:transform,opacity;transform-origin:50% 50%}
 .tile:focus-visible .asset{outline:2px solid #222;outline-offset:4px}
@@ -65,18 +69,25 @@ const projects=[
  {name:'Packaging',type:'Placeholder · Art direction',color:'#b97b73',cover:'img/snack.jpg',details:[
   {src:'img/vitame.jpg',ratio:3/4},{src:'img/snack.jpg',ratio:1,pos:'20% 50%'},{src:'img/snack.jpg',ratio:4/3,pos:'75% 50%'},{src:'img/vitame.jpg',ratio:1,pos:'20% 50%'},{src:'img/snack.jpg',ratio:3/4,pos:'50% 20%'},{src:'img/vitame.jpg',ratio:4/3,pos:'80% 50%'}]}
 ];
-function asset(src,alt,color,pos,video){
+function asset(src,alt,color,pos,video,preview=false){
  const el=document.createElement('div');el.className='asset';el.style.setProperty('--fallback',color);
- const image=new Image();image.src=src;image.alt=alt;image.decoding='async';image.addEventListener('error',()=>{image.style.display='none'},{once:true});if(pos)image.style.objectPosition=pos;
- el.append(image);
- if(video&&!reduced){const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.preload='none';v.dataset.src=video;v.setAttribute('aria-hidden','true');el.append(v)}
+ if(src){const image=new Image();image.src=src;image.alt=alt;image.decoding='async';image.addEventListener('error',()=>{image.style.display='none'},{once:true});if(pos)image.style.objectPosition=pos;el.append(image)}
+ if(video){
+  const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.loop=!reduced;v.playsInline=true;v.preload=preview?'metadata':'none';v.dataset.src=video;v.setAttribute('aria-hidden','true');
+  v.addEventListener('loadeddata',()=>v.classList.add('ready'));
+  if(preview)v.src=video;
+  el.append(v);
+ }
  return el;
 }
 function playback(el,on){
  const v=el.querySelector('video');if(!v||v._active===on)return;
  v._active=on;
- if(on){if(!v.src)v.src=v.dataset.src;v.play().then(()=>{if(v._active)v.classList.add('ready')}).catch(()=>{});}
- else{v.pause();v.classList.remove('ready')}
+ if(on){
+  if(!v.getAttribute('src')){v.preload='auto';v.src=v.dataset.src}
+  if(reduced){v.preload='auto';v.pause();return}
+  v.play().then(()=>{if(v._active)v.classList.add('ready')}).catch(()=>{});
+ }else{v.pause()}
 }
 let W=innerWidth,H=innerHeight,mainW=0,mobile=false,step=0;
 function dimensions(){
@@ -103,11 +114,21 @@ if(mode===2){
  let position=0,target=0,snapAt=0;const slots=new Map();
  // Art-directed, asymmetric compositions, with small seeded variations each
  // time around the reel. Each tuple is x, y, width, rotation, front layer.
+ const scaleReel={
+  ...projects[0],cover:scale+'09-logo.jpg',video:scale+'reel/S109-brand-reel.mp4',
+  details:[
+   {video:scale+'reel/25-cursor-heat.mp4',ratio:1},
+   {video:scale+'31-dot-globe.mp4',ratio:1},
+   {video:scale+'reel/38A-chosen-square.mp4',ratio:1},
+   {video:scale+'reel/S21-palette.mp4',ratio:1},
+   {video:scale+'16-robot-system.mp4',ratio:4/3}
+  ]
+ };
  const layouts=[
-  {desktop:[[-.62,-.27,.31,-6,0],[-.83,.13,.21,5,0],[-.47,.26,.19,-3,1],[.52,-.30,.23,7,1],[.79,-.055,.34,-2,0],[.63,.30,.24,-7,0]],
-   mobile:[[-.37,-.37,.27,-7,0],[-.04,-.49,.20,4,0],[-.43,.34,.17,-3,1],[.34,-.34,.21,6,1],[.39,.27,.29,-3,0],[.08,.46,.21,-6,0]]},
-  {desktop:[[-.75,-.21,.23,7,0],[-.48,.21,.18,-5,1],[.60,-.31,.35,-4,0],[.77,.16,.25,8,0],[-.77,.19,.28,-3,0]],
-   mobile:[[-.39,-.34,.20,7,0],[-.36,.29,.17,-5,1],[.30,-.39,.32,-4,0],[.36,.35,.23,8,0],[-.04,.43,.23,-3,0]]},
+  {desktop:[[-.65,-.25,.29,-6,0],[-.79,.16,.22,5,0],[-.46,.29,.16,-3,1],[.52,-.30,.23,7,1],[.75,.14,.34,-2,0]],
+   mobile:[[-.37,-.37,.27,-7,0],[-.04,-.48,.20,4,0],[-.41,.34,.17,-3,1],[.34,-.34,.21,6,1],[.32,.39,.30,-3,0]]},
+  {desktop:[[-.75,-.21,.23,7,0],[-.48,.21,.18,-5,1],[.60,-.31,.35,-4,0],[.77,.16,.25,8,0],[-.77,.19,.28,-3,0],[.47,.31,.17,-4,1]],
+   mobile:[[-.39,-.34,.20,7,0],[-.36,.29,.17,-5,1],[.30,-.39,.32,-4,0],[.36,.35,.23,8,0],[-.04,.43,.23,-3,0],[.04,-.49,.17,-3,1]]},
   {desktop:[[-.71,-.17,.33,-5,0],[.52,-.27,.22,8,1],[-.57,.27,.16,3,1],[.72,.18,.32,-5,0]],
    mobile:[[-.29,-.38,.30,-5,0],[.34,-.29,.19,8,1],[-.36,.31,.17,3,1],[.33,.39,.29,-5,0]]}
  ];
@@ -121,12 +142,12 @@ if(mode===2){
  const resetLook=()=>{pointerX=pointerY=0};
  stage.addEventListener('pointerleave',resetLook);addEventListener('blur',resetLook);
  function create(i){
-  const p=mod(i,projects.length),project=projects[p],layout=layouts[p],el=document.createElement('article');el.className='reel-slot';el.setAttribute('aria-label',project.name);
-  const cover=asset(project.cover,project.name,project.color,null,project.video);cover.classList.add('cover');el.append(cover);
+  const p=mod(i,projects.length),project=p===0?scaleReel:projects[p],layout=layouts[p],el=document.createElement('article');el.className='reel-slot';el.setAttribute('aria-label',project.name);
+  const cover=asset(project.cover,project.name,project.color,null,project.video,true);cover.classList.add('cover');el.append(cover);
   const back=document.createElement('div'),front=document.createElement('div');
   back.className='details back';front.className='details front';back.setAttribute('aria-hidden','true');front.setAttribute('aria-hidden','true');
   const children=layout.desktop.map((desktop,j)=>{
-   const d=project.details[j],a=asset(d.src,'',project.color,d.pos);
+   const d=project.details[j],a=asset(d.src,'',project.color,d.pos,d.video);
    a.classList.add('detail');(desktop[4]?front:back).append(a);
    return {a,d,desktop,mobileLayout:layout.mobile[j],jx:(rand(i,j,1)-.5)*.054,jy:(rand(i,j,2)-.5)*.07,
     size:lerp(.91,1.09,rand(i,j,3)),roll:(rand(i,j,4)-.5)*4,delay:rand(i,j,5)*.20,curve:(rand(i,j,6)-.5)*.085};
@@ -149,7 +170,7 @@ if(mode===2){
   const lookEase=reduced?1:1-Math.pow(.88,dt/16.67);
   lookX=lerp(lookX,pointerX,lookEase);lookY=lerp(lookY,pointerY,lookEase);
   const nearest=Math.round(position);
-  for(const [i,s] of slots){if(Math.abs(i-nearest)>2){playback(s.cover,false);s.el.remove();slots.delete(i)}}
+  for(const [i,s] of slots){if(Math.abs(i-nearest)>2){playback(s.cover,false);s.details.forEach(({a})=>playback(a,false));s.el.remove();slots.delete(i)}}
   for(let i=nearest-2;i<=nearest+2;i++){
    const s=slots.get(i)||create(i),d=i-position,a=Math.abs(d);
    const focus=ease(clamp(1-a/.78,0,1)),magnify=lerp(.61,1,Math.exp(-a*a*1.8));
@@ -159,13 +180,15 @@ if(mode===2){
    s.el.style.transform='translate3d(calc(-50% + '+(lookX*3*gaze)+'px),calc(-50% + '+(y+lookY*2*gaze)+'px),0) perspective(1050px) rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+magnify+')';
    s.el.style.opacity=String(clamp(1-a*.16,0,1));s.el.style.zIndex=String(100-Math.round(a*20));s.el.setAttribute('aria-hidden',i===nearest?'false':'true');
    s.meta.style.opacity=String(focus);
-   playback(s.cover,focus>.75&&!document.hidden);
+   playback(s.cover,focus>.62&&!document.hidden);
+   if(focus>.55){if(s.activeSince==null)s.activeSince=now}else s.activeSince=null;
    // Each artwork has its own offset, scale, layer, and curved emergence.
    // The same position is reused while scrolling back; a new loop gets a slight variation.
    s.details.forEach(({a:detail,d:media,desktop,mobileLayout,jx,jy,size,roll,delay,curve},j)=>{
     const layout=mobile?mobileLayout:desktop;
     const [lx,ly,lw,rotation,front]=layout;
     const progress=ease(clamp((focus-delay)/(1-delay),0,1));
+    playback(detail,progress>.30&&s.activeSince!=null&&(now-s.activeSince)>j*85&&!document.hidden);
     if(progress<.002){detail.style.opacity='0';return}
     const width=mainW*lw*size,height=width/media.ratio;
     const padding=mobile?6:14;
@@ -256,7 +279,7 @@ if(mode===2){
  setup(render);
 }
 addEventListener('resize',dimensions,{passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)document.querySelectorAll('video').forEach(v=>{v._active=false;v.pause();v.classList.remove('ready')})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)document.querySelectorAll('video').forEach(v=>{v._active=false;v.pause()})});
 })();
 </script>
 </body>
