@@ -26,11 +26,7 @@ body[data-mode="3"]{background:#eeedeb;color:#171717}
 .reel-slot .cover{z-index:1;transform:translateZ(0)}
 .details.back{z-index:0;transform:translateZ(-8px)}
 .details.front{z-index:2;transform:translateZ(12px)}
-.reel-slot .meta{z-index:3;transform:translateZ(14px)}
 .detail{position:absolute;left:50%;top:50%;will-change:transform,opacity;box-shadow:0 14px 35px #0008;transform-origin:center;pointer-events:none}
-.meta{position:absolute;top:100%;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:10px 0 0;font-size:11px;letter-spacing:.02em;line-height:1;color:#aaa;white-space:nowrap;pointer-events:none}
-.meta b{font-weight:400;color:#171717}
-body[data-mode="2"] .meta{color:#777}
 body[data-mode="2"] .cover{box-shadow:0 10px 32px #00000016}
 body[data-mode="2"] .detail{box-shadow:0 9px 25px #00000020}
 #reel::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1000;background:linear-gradient(to bottom,#fff 0%,#fff0 13%,#fff0 87%,#fff 100%)}
@@ -158,8 +154,7 @@ if(mode===2){
    art.enterDelay=40+rank*99+art.order*45;
   });
   el.append(back,front);
-  const meta=document.createElement('div');meta.className='meta';const name=document.createElement('b');name.textContent=project.name;const type=document.createElement('span');type.textContent=project.type;meta.append(name,type);el.append(meta);
-  reel.append(el);const slot={el,cover,details:children,meta};slots.set(i,slot);return slot;
+  reel.append(el);const slot={el,cover,details:children};slots.set(i,slot);return slot;
  }
  function scrollBy(delta){target+=clamp(delta,-1.2,1.2);snapAt=performance.now()+155}
  baseInput((dx,dy)=>{const d=-dy/step;target+=d;velocity=lerp(velocity,d,.35);snapAt=0},
@@ -181,10 +176,9 @@ if(mode===2){
    const focus=ease(clamp(1-a/.78,0,1)),magnify=lerp(.61,1,Math.exp(-a*a*1.8));
    const y=Math.sign(d)*step*(a<1?a:1+(a-1)*.73);
    const tilt=reduced?0:-Math.sign(d)*Math.min(a,1.7)*12;
-   const gaze=reduced||mobile?0:lerp(.55,1,focus),rx=tilt-lookY*3.5*gaze,ry=lookX*4.5*gaze;
-   s.el.style.transform='translate3d(calc(-50% + '+(lookX*3*gaze)+'px),calc(-50% + '+(y+lookY*2*gaze)+'px),0) perspective(1050px) rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+magnify+')';
+   const gaze=reduced||mobile?0:lerp(.55,1,focus),rx=tilt-lookY*6.5*gaze,ry=lookX*8.0*gaze;
+   s.el.style.transform='translate3d(calc(-50% + '+(lookX*6*gaze)+'px),calc(-50% + '+(y+lookY*4*gaze)+'px),0) perspective(1050px) rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+magnify+')';
    s.el.style.opacity=String(clamp(1-a*.16,0,1));s.el.style.zIndex=String(100-Math.round(a*20));s.el.setAttribute('aria-hidden',i===nearest?'false':'true');
-   s.meta.style.opacity=String(focus);
    playback(s.cover,focus>.62&&!document.hidden);
    if(focus>.55){if(s.activeSince==null)s.activeSince=now}else s.activeSince=null;
    // Each artwork has its own offset, scale, layer, and curved emergence.
@@ -203,20 +197,20 @@ if(mode===2){
     const progress=art.motion;
     playback(detail,active&&(reduced||elapsed>Math.max(0,enterDelay-100))&&!document.hidden);
     if(progress<.002){detail.style.opacity='0';return}
-    const width=mainW*lw*size,height=width/media.ratio;
-    const padding=mobile?6:14;
+    const width=mainW*lw*size*1.20,height=width/media.ratio;
+    const padding=mobile?6:22;
     const boundX=Math.max(0,(W/2-width/2-padding));
     const x=clamp((lx+jx*(mobile?.45:1))*mainW,-boundX,boundX);
     const y=(ly+jy*(mobile?.55:1))*mainW;
     const bend=Math.sin(progress*Math.PI)*curve*mainW;
     const fromX=x*.20,fromY=y*.20;
-    const parallax=reduced||mobile?0:(front?6:2.7)*progress;
+    const parallax=reduced||mobile?0:(front?13:5.8)*progress;
     const tx=lerp(fromX,x,progress)+bend+lookX*parallax;
     const ty=lerp(fromY,y,progress)+bend*(j%2?-.72:.72)+lookY*parallax;
     detail.style.width=width+'px';detail.style.height=height+'px';
     detail.style.opacity=String(ease(clamp(progress*1.65,0,1)));
     detail.style.zIndex=String(10+j);
-    detail.style.transform='translate(-50%,-50%) translate3d('+tx+'px,'+ty+'px,0) rotateZ('+((rotation+roll)*progress)+'deg) rotateY('+(lookX*parallax*.18)+'deg) rotateX('+(-lookY*parallax*.18)+'deg) scale('+lerp(.18,1,progress)+')';
+    detail.style.transform='translate(-50%,-50%) translate3d('+tx+'px,'+ty+'px,0) rotateZ('+((rotation+roll)*progress)+'deg) rotateY('+(lookX*parallax*.22)+'deg) rotateX('+(-lookY*parallax*.22)+'deg) scale('+lerp(.18,1,progress)+')';
 
    });
   }
