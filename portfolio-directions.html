@@ -63,7 +63,7 @@ projects.forEach((p,pi)=>{
   const asset=d===-1?[p.hero,1]:p.details[d%p.details.length];
   im.src=asset[0];im.style.objectPosition=asset[2]||'50% 50%';if(asset[3]){im.style.transform='scale('+asset[3]+')';im.style.transformOrigin=asset[2]||'50% 50%'}a.append(im);
   const c={el:a,img:im,p:pi,d,ratio:asset[1],visible:false};cards.push(c);group.push(c);scene.append(a);
-  a.addEventListener('click',()=>{if(performance.now()<ignoreClick)return;if(pi!==active){select(pi)}else if(d===-1){location.href=p.url}else if(mode===1||mode===5){active=pi;update();}});
+  a.addEventListener('click',()=>{if(performance.now()<ignoreClick)return;if(pi!==active){select(pi)}else{location.href=p.url}});
  }
  groups.push(group);
 });
@@ -77,7 +77,7 @@ function rem(pi){let d=mod(pi-active);return d===2?-1:d}
 function put(c,{x=0,y=0,z=0,w=100,h=w,rx=0,ry=0,rz=0,o=1,layer=1,brightness=1,parallax=0}={}){
  const e=c.el;c.visible=o>.04;e.style.width=Math.max(1,w)+'px';e.style.height=Math.max(1,h)+'px';
  e.style.transform='translate3d(calc(-50% + '+(x+mx*parallax).toFixed(2)+'px),calc(-50% + '+(y+my*parallax).toFixed(2)+'px),'+z.toFixed(2)+'px) rotateX('+rx+'deg) rotateY('+ry+'deg) rotateZ('+rz+'deg)';
- e.style.opacity=o;e.style.zIndex=layer;e.style.filter='brightness('+brightness+')';e.style.pointerEvents=c.visible?'auto':'none';e.tabIndex=c.visible?0:-1;e.setAttribute('aria-hidden',String(!c.visible));
+ e.style.opacity=o;e.style.zIndex=layer;e.style.filter='brightness('+brightness+')';e.style.pointerEvents=c.visible?'auto':'none';e.tabIndex=c.visible?0:-1;e.setAttribute('aria-hidden',String(!c.visible));e.setAttribute('aria-label',(c.p===active?'Open ':'Select ')+projects[c.p].name+' project');
 }
 function hide(c,x=0,y=0){put(c,{x,y,w:80,h:80,z:-440,o:0,layer:0})}
 function globe(){
