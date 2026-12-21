@@ -22,6 +22,10 @@ body[data-mode="3"]{background:#eeedeb;color:#171717}
 .asset video.ready{opacity:1}
 .cover img{object-position:center}
 .details{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d}
+.reel-slot .cover{z-index:1;transform:translateZ(0)}
+.details.back{z-index:0;transform:translateZ(-8px)}
+.details.front{z-index:2;transform:translateZ(12px)}
+.reel-slot .meta{z-index:3;transform:translateZ(14px)}
 .detail{position:absolute;left:50%;top:50%;will-change:transform,opacity;box-shadow:0 14px 35px #0008;transform-origin:center;pointer-events:none}
 .meta{position:absolute;top:100%;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:10px 0 0;font-size:11px;letter-spacing:.02em;line-height:1;color:#aaa;white-space:nowrap;pointer-events:none}
 .meta b{font-weight:400;color:#eee}
@@ -97,12 +101,37 @@ if(mode===2){
  // The absolute slot index is a ring position; project selection is its modulo.
  // A small window is recycled outside the viewport, so the loop never jumps.
  let position=0,target=0,snapAt=0;const slots=new Map();
+ // Art-directed, asymmetric compositions, with small seeded variations each
+ // time around the reel. Each tuple is x, y, width, rotation, front layer.
+ const layouts=[
+  {desktop:[[-.62,-.27,.31,-6,0],[-.83,.13,.21,5,0],[-.47,.26,.19,-3,1],[.52,-.30,.23,7,1],[.79,-.055,.34,-2,0],[.63,.30,.24,-7,0]],
+   mobile:[[-.37,-.37,.27,-7,0],[-.04,-.49,.20,4,0],[-.43,.34,.17,-3,1],[.34,-.34,.21,6,1],[.39,.27,.29,-3,0],[.08,.46,.21,-6,0]]},
+  {desktop:[[-.75,-.21,.23,7,0],[-.48,.21,.18,-5,1],[.60,-.31,.35,-4,0],[.77,.16,.25,8,0],[-.77,.19,.28,-3,0]],
+   mobile:[[-.39,-.34,.20,7,0],[-.36,.29,.17,-5,1],[.30,-.39,.32,-4,0],[.36,.35,.23,8,0],[-.04,.43,.23,-3,0]]},
+  {desktop:[[-.71,-.17,.33,-5,0],[.52,-.27,.22,8,1],[-.57,.27,.16,3,1],[.72,.18,.32,-5,0]],
+   mobile:[[-.29,-.38,.30,-5,0],[.34,-.29,.19,8,1],[-.36,.31,.17,3,1],[.33,.39,.29,-5,0]]}
+ ];
+ const rand=(i,j,k)=>{const n=Math.sin((i+11)*91.137+(j+3)*63.731+k*17.177)*43758.5453;return n-Math.floor(n)};
+ let pointerX=0,pointerY=0,lookX=0,lookY=0;
+ stage.addEventListener('pointermove',e=>{
+  if(reduced||e.pointerType!=='mouse')return;
+  pointerX=clamp((e.clientX-W/2)/(W/2),-1,1);
+  pointerY=clamp((e.clientY-H/2)/(H/2),-1,1);
+ },{passive:true});
+ const resetLook=()=>{pointerX=pointerY=0};
+ stage.addEventListener('pointerleave',resetLook);addEventListener('blur',resetLook);
  function create(i){
-  const project=projects[mod(i,projects.length)],el=document.createElement('article');el.className='reel-slot';el.setAttribute('aria-label',project.name);
+  const p=mod(i,projects.length),project=projects[p],layout=layouts[p],el=document.createElement('article');el.className='reel-slot';el.setAttribute('aria-label',project.name);
   const cover=asset(project.cover,project.name,project.color,null,project.video);cover.classList.add('cover');el.append(cover);
-  const details=document.createElement('div');details.className='details';details.setAttribute('aria-hidden','true');
-  const children=project.details.map(d=>{const a=asset(d.src,'',project.color,d.pos);a.classList.add('detail');details.append(a);return {a,d}});
-  el.append(details);
+  const back=document.createElement('div'),front=document.createElement('div');
+  back.className='details back';front.className='details front';back.setAttribute('aria-hidden','true');front.setAttribute('aria-hidden','true');
+  const children=layout.desktop.map((desktop,j)=>{
+   const d=project.details[j],a=asset(d.src,'',project.color,d.pos);
+   a.classList.add('detail');(desktop[4]?front:back).append(a);
+   return {a,d,desktop,mobileLayout:layout.mobile[j],jx:(rand(i,j,1)-.5)*.054,jy:(rand(i,j,2)-.5)*.07,
+    size:lerp(.91,1.09,rand(i,j,3)),roll:(rand(i,j,4)-.5)*4,delay:rand(i,j,5)*.20,curve:(rand(i,j,6)-.5)*.085};
+  });
+  el.append(back,front);
   const meta=document.createElement('div');meta.className='meta';const name=document.createElement('b');name.textContent=project.name;const type=document.createElement('span');type.textContent=project.type;meta.append(name,type);el.append(meta);
   reel.append(el);const slot={el,cover,details:children,meta};slots.set(i,slot);return slot;
  }
@@ -117,6 +146,8 @@ if(mode===2){
  function render(dt,now){
   if(snapAt&&now>snapAt){target=Math.round(target);snapAt=0}
   position=lerp(position,target,reduced?1:1-Math.pow(.79,dt/16.67));
+  const lookEase=reduced?1:1-Math.pow(.88,dt/16.67);
+  lookX=lerp(lookX,pointerX,lookEase);lookY=lerp(lookY,pointerY,lookEase);
   const nearest=Math.round(position);
   for(const [i,s] of slots){if(Math.abs(i-nearest)>2){playback(s.cover,false);s.el.remove();slots.delete(i)}}
   for(let i=nearest-2;i<=nearest+2;i++){
@@ -124,27 +155,33 @@ if(mode===2){
    const focus=ease(clamp(1-a/.78,0,1)),magnify=lerp(.61,1,Math.exp(-a*a*1.8));
    const y=Math.sign(d)*step*(a<1?a:1+(a-1)*.73);
    const tilt=reduced?0:-Math.sign(d)*Math.min(a,1.7)*12;
-   s.el.style.transform='translate3d(-50%,calc(-50% + '+y+'px),0) perspective(950px) rotateX('+tilt+'deg) scale('+magnify+')';
+   const gaze=reduced||mobile?0:lerp(.55,1,focus),rx=tilt-lookY*3.5*gaze,ry=lookX*4.5*gaze;
+   s.el.style.transform='translate3d(calc(-50% + '+(lookX*3*gaze)+'px),calc(-50% + '+(y+lookY*2*gaze)+'px),0) perspective(1050px) rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+magnify+')';
    s.el.style.opacity=String(clamp(1-a*.16,0,1));s.el.style.zIndex=String(100-Math.round(a*20));s.el.setAttribute('aria-hidden',i===nearest?'false':'true');
    s.meta.style.opacity=String(focus);
    playback(s.cover,focus>.75&&!document.hidden);
-   // Satellites begin beneath the cover and fan outward in a staggered burst.
-   s.details.forEach(({a:detail,d:media},j)=>{
-    const side=j<3?-1:1,n=j%3;
-    const progress=ease(clamp((focus-j%3*.065)/.87,0,1));
-    let x,y,w,angle;
-    if(mobile){
-     const xy=[[-.59,-.41],[.56,-.41],[-.58,.46],[.59,.46]];
-     const point=xy[j%4];x=point[0]*mainW*.73;y=point[1]*mainW*1.10;
-     w=mainW*(j%2?.29:.31);angle=0;
-     if(j>3){detail.style.display='none';return}
-    }else{
-     x=side*mainW*([.69,.85,.72][n]);y=mainW*([-.31,.005,.31][n]);
-     w=mainW*([.24,.29,.235][n]);angle=side*([4,-2,-4][n]);
-    }
-    detail.style.display='';
-    detail.style.width=w+'px';detail.style.height=(w/media.ratio)+'px';
-    detail.style.opacity=String(progress);detail.style.transform='translate(-50%,-50%) translate3d('+x*progress+'px,'+y*progress+'px,'+(progress*16-10)+'px) rotate('+angle*progress+'deg) scale('+lerp(.25,1,progress)+')';
+   // Each artwork has its own offset, scale, layer, and curved emergence.
+   // The same position is reused while scrolling back; a new loop gets a slight variation.
+   s.details.forEach(({a:detail,d:media,desktop,mobileLayout,jx,jy,size,roll,delay,curve},j)=>{
+    const layout=mobile?mobileLayout:desktop;
+    const [lx,ly,lw,rotation,front]=layout;
+    const progress=ease(clamp((focus-delay)/(1-delay),0,1));
+    if(progress<.002){detail.style.opacity='0';return}
+    const width=mainW*lw*size,height=width/media.ratio;
+    const padding=mobile?6:14;
+    const boundX=Math.max(0,(W/2-width/2-padding));
+    const x=clamp((lx+jx*(mobile?.45:1))*mainW,-boundX,boundX);
+    const y=(ly+jy*(mobile?.55:1))*mainW;
+    const bend=Math.sin(progress*Math.PI)*curve*mainW;
+    const fromX=x*.20,fromY=y*.20;
+    const parallax=reduced||mobile?0:(front?6:2.7)*progress;
+    const tx=lerp(fromX,x,progress)+bend+lookX*parallax;
+    const ty=lerp(fromY,y,progress)+bend*(j%2?-.72:.72)+lookY*parallax;
+    detail.style.width=width+'px';detail.style.height=height+'px';
+    detail.style.opacity=String(ease(clamp(progress*1.65,0,1)));
+    detail.style.zIndex=String(10+j);
+    detail.style.transform='translate(-50%,-50%) translate3d('+tx+'px,'+ty+'px,0) rotateZ('+((rotation+roll)*progress)+'deg) rotateY('+(lookX*parallax*.18)+'deg) rotateX('+(-lookY*parallax*.18)+'deg) scale('+lerp(.18,1,progress)+')';
+
    });
   }
  }
