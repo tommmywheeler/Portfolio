@@ -150,7 +150,12 @@ if(mode===2){
    const d=project.details[j],a=asset(d.src,'',project.color,d.pos,d.video);
    a.classList.add('detail');(desktop[4]?front:back).append(a);
    return {a,d,desktop,mobileLayout:layout.mobile[j],jx:(rand(i,j,1)-.5)*.054,jy:(rand(i,j,2)-.5)*.07,
-    size:lerp(.91,1.09,rand(i,j,3)),roll:(rand(i,j,4)-.5)*4,delay:rand(i,j,5)*.20,curve:(rand(i,j,6)-.5)*.085};
+    size:lerp(.91,1.09,rand(i,j,3)),roll:(rand(i,j,4)-.5)*4,curve:(rand(i,j,6)-.5)*.085,order:rand(i,j,5),duration:lerp(350,560,rand(i,j,7)),motion:0};
+  });
+  // A real time-based stagger, shuffled per pass through the reel. The
+  // first visual leads, and the rest follow at slightly irregular intervals.
+  [...children].sort((a,b)=>a.order-b.order).forEach((art,rank)=>{
+   art.enterDelay=40+rank*99+art.order*45;
   });
   el.append(back,front);
   const meta=document.createElement('div');meta.className='meta';const name=document.createElement('b');name.textContent=project.name;const type=document.createElement('span');type.textContent=project.type;meta.append(name,type);el.append(meta);
@@ -184,11 +189,19 @@ if(mode===2){
    if(focus>.55){if(s.activeSince==null)s.activeSince=now}else s.activeSince=null;
    // Each artwork has its own offset, scale, layer, and curved emergence.
    // The same position is reused while scrolling back; a new loop gets a slight variation.
-   s.details.forEach(({a:detail,d:media,desktop,mobileLayout,jx,jy,size,roll,delay,curve},j)=>{
+   s.details.forEach((art,j)=>{
+    const {a:detail,d:media,desktop,mobileLayout,jx,jy,size,roll,curve,enterDelay,duration}=art;
     const layout=mobile?mobileLayout:desktop;
     const [lx,ly,lw,rotation,front]=layout;
-    const progress=ease(clamp((focus-delay)/(1-delay),0,1));
-    playback(detail,progress>.30&&s.activeSince!=null&&(now-s.activeSince)>j*85&&!document.hidden);
+    const active=s.activeSince!=null,elapsed=active?now-s.activeSince:0;
+    const entrance=active?ease(clamp((elapsed-enterDelay)/duration,0,1))*ease(clamp(focus/.88,0,1)):0;
+    // The reel can be interrupted at any moment: smoothly retract from
+    // the current position and cancel all arrivals that have not started.
+    const desired=reduced?(active?1:0):entrance;
+    art.motion=lerp(art.motion,desired,reduced?1:1-Math.pow(active?.72:.66,dt/16.67));
+    if(!active&&art.motion<.002)art.motion=0;
+    const progress=art.motion;
+    playback(detail,active&&(reduced||elapsed>Math.max(0,enterDelay-100))&&!document.hidden);
     if(progress<.002){detail.style.opacity='0';return}
     const width=mainW*lw*size,height=width/media.ratio;
     const padding=mobile?6:14;
