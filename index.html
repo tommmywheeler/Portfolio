@@ -29,6 +29,8 @@ button{font:inherit;color:inherit}
 .pill .arr{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .pill:focus-visible,.test:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.hero .scale-cover-hd{z-index:0;pointer-events:none}.hero .scale-cover-hd[hidden]{display:none}
 </style>
 </head>
 <body data-view="home">
@@ -227,7 +229,7 @@ button{font:inherit;color:inherit}
 .hero{position:relative;width:min(100%,72vh);aspect-ratio:1;margin:0 auto;border-radius:22px;overflow:hidden;background:#1c1c1c}
 .hero{container-type:size}
 /* the header shows the same centre square the grid tile uses, cropped to fit (never stretched), so the hand-off never jumps */
-.hero img,.hero video{position:absolute;left:50%;top:50%;width:max(100cqw,100cqh);height:max(100cqw,100cqh);transform:translate(-50%,-50%);object-fit:cover}
+.hero img,.hero video,.hero .scale-cover-hd{position:absolute;left:50%;top:50%;width:max(100cqw,100cqh);height:max(100cqw,100cqh);transform:translate(-50%,-50%);object-fit:cover}
 .cs-body{--gap:24px;font-size:16px;line-height:1.45}
 .cs-body h1{font-size:clamp(34px,8vw,52px);line-height:1;font-weight:300;letter-spacing:-.03em;margin:calc(var(--gap)*2) 0 calc(var(--gap)*.5);text-wrap:balance}
 .tags{list-style:none;display:flex;flex-wrap:wrap;gap:2px 14px;margin:0 0 calc(var(--gap)*2);padding:0;font-size:14px;color:var(--half,rgba(242,240,236,.5))}
@@ -302,7 +304,7 @@ body.onlight #topfade{opacity:0}
 #cs[data-mode="2"] .cs-in{max-width:none;padding:0 0 80px}
 /* a wide cover (e.g. a 16:9 film) gets a header of its own shape, so nothing in it is cut */
 #cs[data-mode="2"] .hero.native{height:min(calc(100vw / var(--sa)),80vh);height:min(calc(100vw / var(--sa)),80svh)}
-.hero.native img,.hero.native video{left:0;top:0;width:100%;height:100%;transform:none;object-fit:cover}
+.hero.native img,.hero.native video,.hero.native .scale-cover-hd{left:0;top:0;width:100%;height:100%;transform:none;object-fit:cover}
 /* header height follows the window: square on phones (so a square cover shows whole), up to ~80% of the screen height on wider windows */
 #cs[data-mode="2"] .hero{width:100%;aspect-ratio:auto;height:min(100vw,80vh);height:min(100vw,80svh);border-radius:0;background:none}
 #cs[data-mode="2"] .cs-body{max-width:896px;margin:0 auto;padding:0 24px}
@@ -1331,5 +1333,6 @@ addEventListener('resize',()=>{size();if(sel&&!anim){measureHero()}});
 size();route();requestAnimationFrame(loop);
 }
 </script>
+<script src="img/scale/02-cover-hd.js"></script>
 </body>
 </html>
