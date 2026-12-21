@@ -227,7 +227,7 @@ button{font:inherit;color:inherit}
 .hero{position:relative;width:min(100%,72vh);aspect-ratio:1;margin:0 auto;border-radius:22px;overflow:hidden;background:#1c1c1c}
 .hero{container-type:size}
 /* the header shows the same centre square the grid tile uses, cropped to fit (never stretched), so the hand-off never jumps */
-.hero img{position:absolute;left:50%;top:50%;width:max(100cqw,100cqh);height:max(100cqw,100cqh);transform:translate(-50%,-50%);object-fit:cover}
+.hero img,.hero video{position:absolute;left:50%;top:50%;width:max(100cqw,100cqh);height:max(100cqw,100cqh);transform:translate(-50%,-50%);object-fit:cover}
 .cs-body{--gap:24px;font-size:16px;line-height:1.45}
 .cs-body h1{font-size:clamp(34px,8vw,52px);line-height:1;font-weight:300;letter-spacing:-.03em;margin:calc(var(--gap)*2) 0 calc(var(--gap)*.5);text-wrap:balance}
 .tags{list-style:none;display:flex;flex-wrap:wrap;gap:2px 14px;margin:0 0 calc(var(--gap)*2);padding:0;font-size:14px;color:var(--half,rgba(242,240,236,.5))}
@@ -326,8 +326,8 @@ window.__showErr=show;addEventListener('error',e=>show((e.message||'Error')+(e.l
 const PROJECTS=[
   {name:'Placeholder',tags:['Packaging','Brand Identity','Print'],c1:'#e8a0a0',c2:'#c4473b',imgs:['img/snack.jpg']},
   {name:'Placeholder',     tags:['Brand Identity','Strategy','Packaging'],c1:'#6a9ab0',c2:'#3d6c82',imgs:['img/vitame.jpg']},
-  {name:'Scale',           tags:['Brand Identity','Animation','Social','Digital'],c1:'#6a4cff',c2:'#4a24f0',imgs:['img/scale/logo.jpg'],
-   gallery:{dir:'img/scale/',items:[['logo.jpg','4/3',1],['nsettle.mp4','16/9',1],['hprize.jpg','1/1',0],['barsposter.jpg','1/1',0],['palstripes.jpg','16/9',1],['phiring.jpg','4/5',0],['pstats.jpg','4/5',0],['bn1.mp4','3/1',1],['stboard.mp4','9/16',0],['ststat.mp4','9/16',0],['r2sys.mp4','4/3',1],['r7hiring.jpg','1/1',0],['r7speaker.jpg','1/1',0],['typewrite.json','16/9',1],['button.json','1/1',0],['palanim.json','1/1',0],['nsquare.mp4','1/1',1],['stmap.mp4','9/16',0],['stticker.mp4','9/16',0],['card.jpg','4/3',1],['x17.mp4','4/5',0],['heat.json','4/5',0],['split.mp4','16/9',1],['stsettle.mp4','9/16',0],['gstorylabs.mp4','9/16',0],['windsys.mp4','4/3',1]]}},
+  {name:'Scale',           tags:['Brand Identity','Animation','Social','Digital'],c1:'#6a4cff',c2:'#4a24f0',imgs:['img/scale/hero-poster.jpg'],video:'img/scale/hero.mp4',
+   gallery:{dir:'img/scale/',items:[['wsite.mp4','16/9',1],['logo.jpg','4/3',1],['nsettle.mp4','16/9',1],['hprize.jpg','1/1',0],['barsposter.jpg','1/1',0],['palstripes.jpg','16/9',1],['phiring.jpg','4/5',0],['pstats.jpg','4/5',0],['bn1.mp4','3/1',1],['stboard.mp4','9/16',0],['ststat.mp4','9/16',0],['r2sys.mp4','4/3',1],['r7hiring.jpg','1/1',0],['r7speaker.jpg','1/1',0],['typewrite.json','16/9',1],['button.json','1/1',0],['palanim.json','1/1',0],['nsquare.mp4','1/1',1],['stmap.mp4','9/16',0],['stticker.mp4','9/16',0],['card.jpg','4/3',1],['x17.mp4','4/5',0],['heat.json','4/5',0],['split.mp4','16/9',1],['stsettle.mp4','9/16',0],['gstorylabs.mp4','9/16',0],['windsys.mp4','4/3',1]]}},
   {name:'Placeholder',tags:['Brand Identity','Strategy','Animation','Packaging','Website'],c1:'#9be07a',c2:'#2f7a3a',imgs:['img/wise-icon.jpg','img/wise-pack.jpg','img/wise-pocket.jpg','img/wise-table.jpg'],flick:true},
 ];
 // ---- tuning ----
@@ -413,6 +413,10 @@ canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEven
 // ---- textures: one atlas, captioned row block then clean row block ----
 
 let upload=null;
+// moving covers: a hidden-but-rendered holder keeps the videos decoding (iOS pauses videos that are display:none)
+const vidPool=document.createElement('div');vidPool.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden';
+document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(vidPool));if(document.body)document.body.appendChild(vidPool);
+const vidSlots=[];
 SLOTS.forEach(sl=>{sl.img=new Image();sl.img.decoding='async';sl.img.onload=()=>{sl.ok=true;colourFrom(sl.p);upload&&upload()};sl.img.src=sl.src});
 function drawAtlas(){
   const c=document.createElement('canvas');c.width=T*COLS;c.height=T*ROWS*2;const x=c.getContext('2d');
@@ -608,6 +612,12 @@ if(gl){
     dirty=true};
   upload();
   document.fonts&&document.fonts.load('600 46px "Inter"').then(upload).catch(()=>{});
+  // feed each video cover into its tile: the clean copy and the captioned copy, a few dozen times a second
+  SLOTS.forEach((sl,i)=>{const d=sl.p;if(!d.video||sl.src!==d.imgs[0])return;
+    if(!d.vid){const v=document.createElement('video');v.src=d.video;v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.autoplay=true;v.preload='auto';vidPool.appendChild(v);d.vid=v;const pr=v.play();pr&&pr.catch(()=>{})}
+    const c=document.createElement('canvas');c.width=c.height=T;
+    vidSlots.push({v:d.vid,d,c,x:c.getContext('2d'),i,last:-1,at:0});
+  });
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.uniform1i(loc.uT,0);gl.uniform2f(loc.uGrid,COLS,ROWS*2);gl.uniform1f(loc.uCleanOff,CLEAN);
   gl.uniform1f(loc.uM,MAG);gl.uniform1f(loc.uCurve,CURVE);gl.uniform1f(loc.uT0,T);gl.uniform1f(loc.uBlur,BLUR);
@@ -906,8 +916,27 @@ const smooth01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 const easeInOut=t=>t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2;
 const easeSmooth=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;   // v2: gentler in-out
 function animate(to,dur,done){anim={from:openV,to,t0:performance.now(),dur,done}}
+function pushVideos(now){
+  if(!vidSlots.length||view!=='test'||(sel&&!anim&&!closing))return;   // grid hidden behind a case study: nothing to update
+  for(const vs of vidSlots){
+    const v=vs.v;if(v.readyState<2||v.currentTime===vs.last)continue;
+    if(now-vs.at<(COARSE?60:38))continue;   // ~16-26 updates a second is plenty for these clips
+    vs.last=v.currentTime;vs.at=now;
+    const iw=v.videoWidth,ih=v.videoHeight,m=Math.min(iw,ih),x=vs.x;
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    for(const clean of [true,false]){
+      x.drawImage(v,(iw-m)/2,(ih-m)/2,m,m,0,0,T,T);
+      if(!clean){x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=28;x.shadowOffsetY=2;x.fillStyle='#fff';x.textBaseline='alphabetic';x.textAlign='left';
+        x.font='600 46px "Inter", system-ui, sans-serif';x.fillText(vs.d.name,44,T-50);x.restore()}
+      const j=vs.i+(clean?CLEAN:0);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,(j%COLS)*T,Math.floor(j/COLS)*T,gl.RGBA,gl.UNSIGNED_BYTE,vs.c);
+    }
+    gl.generateMipmap(gl.TEXTURE_2D);dirty=true;
+  }
+}
 function loop(){
   const now=performance.now();   // one clock for everything (rAF's timestamp can be earlier than a tap's)
+  pushVideos(now);
   if(anim){
     const k=Math.min(1,(now-anim.t0)/anim.dur);
     openV=anim.from+(anim.to-anim.from)*(mode===2?easeSmooth:easeInOut)(k);dirty=true;
@@ -1026,6 +1055,8 @@ function fill(p,frame){
   cs.dataset.mode=mode;cs.dataset.shape=shape;cs.dataset.p=p;
   applyPage(d);
   heroImg.src=d.imgs[frame];checkLight(d.imgs[frame]);
+  // a project with a moving cover: the same video that feeds its grid tile plays in the header, so the hand-off stays in sync
+  for(const pr of PROJECTS)if(pr.vid)(pr===d?hero:vidPool).appendChild(pr.vid);
   $('cs-title').textContent=d.name;
   $('cs-tags').innerHTML=d.tags.map(t=>`<li>${esc(t)}</li>`).join('');
   const n=s=>esc(s.replace(/\{n\}/g,d.name));
