@@ -262,7 +262,10 @@ body.onlight #topfade{opacity:0}
 .gallery>*{position:relative;display:block;width:100%;aspect-ratio:1;object-fit:cover;overflow:hidden;background:linear-gradient(var(--a,160deg),var(--c1),var(--c2))}
 .gallery>.r43{grid-column:1/-1;aspect-ratio:4/3}
 .gallery>.r11{grid-column:1/-1}
-.gallery>div::after{content:attr(data-r);position:absolute;left:12px;bottom:10px;font-size:13px;color:rgba(255,255,255,.75)}
+.gallery>.m{background:#0d0d0d}
+.gallery>.full{grid-column:1/-1}
+.gallery>.lot svg,.gallery>.lot canvas{display:block;width:100%!important;height:100%!important}
+.gallery>div:not(.m)::after{content:attr(data-r);position:absolute;left:12px;bottom:10px;font-size:13px;color:rgba(255,255,255,.75)}
 #cs[data-mode="2"] .gallery{margin-left:-24px;margin-right:-24px}
 @media (min-width:944px){#cs[data-mode="2"] .gallery{margin-left:0;margin-right:0}}
 .story figure{margin:calc(var(--gap)*2) 0 0}
@@ -323,7 +326,8 @@ window.__showErr=show;addEventListener('error',e=>show((e.message||'Error')+(e.l
 const PROJECTS=[
   {name:'Placeholder',tags:['Packaging','Brand Identity','Print'],c1:'#e8a0a0',c2:'#c4473b',imgs:['img/snack.jpg']},
   {name:'Placeholder',     tags:['Brand Identity','Strategy','Packaging'],c1:'#6a9ab0',c2:'#3d6c82',imgs:['img/vitame.jpg']},
-  {name:'Placeholder',     tags:['Iconography','Illustration','Brand Identity'],c1:'#7a1712',c2:'#4a0b08',imgs:['img/trades.jpg']},
+  {name:'Scale',           tags:['Brand Identity','Animation','Social','Digital'],c1:'#6a4cff',c2:'#4a24f0',imgs:['img/scale/logo.jpg'],
+   gallery:{dir:'img/scale/',items:[['logo.jpg','4/3',1],['nsettle.mp4','16/9',1],['hprize.jpg','1/1',0],['barsposter.jpg','1/1',0],['palstripes.jpg','16/9',1],['phiring.jpg','4/5',0],['pstats.jpg','4/5',0],['bn1.mp4','3/1',1],['stboard.mp4','9/16',0],['ststat.mp4','9/16',0],['r2sys.mp4','4/3',1],['r7hiring.jpg','1/1',0],['r7speaker.jpg','1/1',0],['typewrite.json','16/9',1],['button.json','1/1',0],['palanim.json','1/1',0],['nsquare.mp4','1/1',1],['stmap.mp4','9/16',0],['stticker.mp4','9/16',0],['card.jpg','4/3',1],['x17.mp4','4/5',0],['heat.json','4/5',0],['split.mp4','16/9',1],['stsettle.mp4','9/16',0],['gstorylabs.mp4','9/16',0],['windsys.mp4','4/3',1]]}},
   {name:'Placeholder',tags:['Brand Identity','Strategy','Animation','Packaging','Website'],c1:'#9be07a',c2:'#2f7a3a',imgs:['img/wise-icon.jpg','img/wise-pack.jpg','img/wise-pocket.jpg','img/wise-table.jpg'],flick:true},
 ];
 // ---- tuning ----
@@ -1036,6 +1040,15 @@ function fill(p,frame){
     return `<section><h2>${n(sec.h)}</h2>${sec.p.map(t=>`<p>${n(t)}</p>`).join('')}</section>`;
   }).join('');
   // mockup gallery: 4:3, pairs of squares and full-width squares; the project's photos first, then placeholders
+  if(d.gallery){ // a real set: images, looping videos and Lottie animations at their own shapes (pairs share one shape)
+    $('gallery').innerHTML=d.gallery.items.map(([f,r,full])=>{
+      const src=esc(d.gallery.dir+f),st=`style="aspect-ratio:${r}"`,cl=full?'m full':'m';
+      if(f.endsWith('.mp4'))return `<video class="${cl}" ${st} src="${src}" muted loop playsinline preload="none"></video>`;
+      if(f.endsWith('.json'))return `<div class="${cl} lot" ${st} data-src="${src}"></div>`;
+      return `<img class="${cl}" ${st} src="${src}" alt="" loading="lazy">`;
+    }).join('');
+    galleryLive();setStory(false,true);return;
+  }
   const LAY=['r43','sq','sq','r11','r43','sq','sq','r43','sq','sq'],RL={r43:'4:3',r11:'1:1',sq:'1:1'};
   let gi=0;
   $('gallery').innerHTML=LAY.map((c,i)=>{
@@ -1088,6 +1101,21 @@ function openProject(cx,cy){
     if(kbNav)$('close').focus({preventScroll:true});   // only after keyboard use, so taps don't leave a focus ring
   });
 }
+// gallery media: videos and Lottie animations run only while on screen
+let lottieLib=null;
+function loadLottie(){return lottieLib||(lottieLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js';sc.onload=()=>ok(window.lottie);sc.onerror=no;document.head.appendChild(sc)}))}
+const galIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{
+  const el=e.target;
+  if(el.tagName==='VIDEO'){if(e.isIntersecting){if(el.preload!=='auto'){el.preload='auto'}const pr=el.play();pr&&pr.catch(()=>{})}else el.pause();return}
+  if(el.classList.contains('lot')){
+    if(e.isIntersecting){
+      if(!el._anim&&!el._loading){el._loading=true;loadLottie().then(L=>{if(!el.isConnected)return;el._anim=L.loadAnimation({container:el,renderer:'canvas',loop:true,autoplay:true,path:el.dataset.src,rendererSettings:{preserveAspectRatio:'xMidYMid slice'}});liveLots.push(el._anim)}).catch(()=>{})}
+      else el._anim&&el._anim.play();
+    }else el._anim&&el._anim.pause();
+  }
+}),{root:cs,rootMargin:'200px 0px'}):null;
+let liveLots=[];
+function galleryLive(){liveLots.forEach(a=>{try{a.destroy()}catch(e){}});liveLots=[];if(!galIO)return;galIO.disconnect();$('gallery').querySelectorAll('video,.lot').forEach(el=>galIO.observe(el))}
 // a page opened straight from a link: no tile to fly from, so fade it in
 function openDirect(p){
   const cx=Math.round(-ox/P);let best=null;
