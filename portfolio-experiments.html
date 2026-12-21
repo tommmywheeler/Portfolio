@@ -30,6 +30,13 @@ body[data-mode="3"]{background:#eeedeb;color:#171717}
 body[data-mode="2"] .cover{box-shadow:0 10px 32px #00000016}
 body[data-mode="2"] .detail{box-shadow:0 9px 25px #00000020}
 #reel::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1000;background:linear-gradient(to bottom,#fff 0%,#fff0 13%,#fff0 87%,#fff 100%)}
+#reel-dots{position:fixed;z-index:2000;top:50%;right:max(10px,env(safe-area-inset-right));transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:3px}
+#reel-dots button{width:28px;height:28px;border:0;padding:0;background:transparent;cursor:pointer;display:grid;place-items:center;border-radius:50%}
+#reel-dots button::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:#b8b8b8;transition:background .2s,transform .2s}
+#reel-dots button[aria-current="true"]::after{background:#242424;transform:scale(1.6)}
+#reel-dots button:hover::after{background:#555}
+#reel-dots button:focus-visible{outline:1px solid #444;outline-offset:1px}
+@media(max-width:699px){#reel-dots{left:50%;right:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);flex-direction:row;gap:2px}}
 #space{background:radial-gradient(ellipse at 50% 42%,#f9f8f7 0%,#eeedeb 62%,#e4e3e0 100%)}
 .tile{position:absolute;left:50%;top:50%;border:0;padding:0;outline:0;background:none;cursor:pointer;will-change:transform,opacity;transform-origin:50% 50%}
 .tile:focus-visible .asset{outline:2px solid #222;outline-offset:4px}
@@ -102,12 +109,13 @@ function baseInput(move,release,key,wheel){
  addEventListener('pointerup',e=>{if(!down||!e.isPrimary)return;down=false;stage.classList.remove('dragging');release()});
  addEventListener('pointercancel',()=>{if(!down)return;down=false;stage.classList.remove('dragging');release()});
  stage.addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();wheel(e.deltaX*(e.deltaMode===1?16:1),e.deltaY*(e.deltaMode===1?16:1))},{passive:false});
- addEventListener('keydown',e=>{if(e.key==='Escape'){location.href='./';return}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown',' '].includes(e.key)){e.preventDefault();key(e.key)}});
+ addEventListener('keydown',e=>{if(e.key===' '&&e.target?.closest?.('#reel-dots'))return;if(e.key==='Escape'){location.href='./';return}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown',' '].includes(e.key)){e.preventDefault();key(e.key)}});
 }
 if(mode===2){
  // The absolute slot index is a ring position; project selection is its modulo.
  // A small window is recycled outside the viewport, so the loop never jumps.
- const startOption=new URLSearchParams(location.search).get('option')==='b'?2:0;
+ const params=new URLSearchParams(location.search),startOption=params.get('option')==='b'?2:0;
+ const snapNav=params.get('nav')==='snap';
  let position=startOption,target=startOption,snapAt=0;const slots=new Map();
  // Art-directed, asymmetric compositions, with small seeded variations each
  // time around the reel. Each tuple is x, y, width, rotation, front layer.
@@ -115,7 +123,7 @@ if(mode===2){
   ...projects[0],name:'SCALE — Option A',cover:scale+'09-logo.jpg',video:scale+'reel/S109-brand-reel.mp4',
   details:[
    {video:scale+'16-robot-system.mp4',ratio:4/3},
-   {src:scale+'reel/portrait.jpg',ratio:1},
+   {src:scale+'reel/portrait-original.jpg',ratio:1},
    {video:scale+'31-dot-globe.mp4',ratio:1},
    {video:scale+'75B-settled-story.mp4',ratio:1}
   ]
@@ -128,11 +136,12 @@ if(mode===2){
    {src:scale+'27-leaderboard.webp',ratio:1},
    {video:scale+'23-orange-yellow.mp4',ratio:1},
    {video:scale+'08-website-60fps.mp4',ratio:16/9},
-   {src:scale+'reel/portrait.jpg',ratio:1}
+   {src:scale+'reel/portrait-original.jpg',ratio:1}
   ]
  };
  // Keep both SCALE variants in one loop, separated by the placeholder projects.
  const reelProjects=[scaleA,projects[1],scaleB,projects[2]];
+ const reelDots=[];
  const layouts=[
   {desktop:[[-.68,-.28,.34,0,1],[.77,-.31,.28,0,0],[.66,.30,.27,0,1],[-.69,.32,.30,0,0]],
    mobile:[[-.30,-.44,.32,0,1],[.34,-.42,.28,0,0],[.35,.42,.27,0,1],[-.32,.49,.29,0,0]]},
@@ -155,6 +164,7 @@ if(mode===2){
  function create(i){
   const p=mod(i,reelProjects.length),project=reelProjects[p],layout=layouts[p],el=document.createElement('article');el.className='reel-slot';el.setAttribute('aria-label',project.name);
   const cover=asset(project.cover,project.name,project.color,null,project.video,true);cover.classList.add('cover');el.append(cover);
+  if(snapNav)cover.addEventListener('click',e=>{e.stopPropagation();if(!dragged&&i!==Math.round(target))selectProject(i)});
   const back=document.createElement('div'),front=document.createElement('div');
   back.className='details back';front.className='details front';back.setAttribute('aria-hidden','true');front.setAttribute('aria-hidden','true');
   const children=layout.desktop.map((desktop,j)=>{
@@ -175,33 +185,76 @@ if(mode===2){
   reel.append(el);const slot={el,cover,details:children};slots.set(i,slot);return slot;
  }
  function scrollBy(delta){target+=clamp(delta,-1.2,1.2);snapAt=performance.now()+155}
- baseInput((dx,dy)=>{const d=-dy/step;target+=d;velocity=lerp(velocity,d,.35);snapAt=0},
- ()=>{target=Math.round(target+clamp(velocity*3,-.75,.75));velocity=0;snapAt=0},
- k=>{target=Math.round(target)+(['ArrowUp','ArrowLeft','PageUp'].includes(k)?-1:1);snapAt=0},
- (dx,dy)=>scrollBy((Math.abs(dy)>=Math.abs(dx)?dy:dx)/step*.72));
- let clickBlock=0;
- stage.addEventListener('click',e=>{if(dragged||performance.now()<clickBlock)return;const y=e.clientY-H/2;if(Math.abs(y)>mainW*(mobile?1.14:1.27)*9/32+20){target=Math.round(target)+Math.sign(y);snapAt=0;clickBlock=performance.now()+120}});
+ function selectProject(i){target=Math.round(i);snapAt=0}
+ function direction(k){return ['ArrowUp','ArrowLeft','PageUp'].includes(k)?-1:1}
+ if(snapNav){
+  // One intentional wheel gesture = one project. Suppress trackpad inertia
+  // until the gesture has ended, rather than accumulating large deltas.
+  let wheelTime=-Infinity,wheelSum=0,wheelUsed=false,dragAnchor=null,dragTotal=0;
+  function snapWheel(dx,dy){
+   const now=performance.now(),delta=Math.abs(dy)>=Math.abs(dx)?dy:dx;
+   if(now-wheelTime>170){wheelUsed=false;wheelSum=0}
+   wheelTime=now;if(wheelUsed||!delta)return;
+   wheelSum=Math.sign(delta)===Math.sign(wheelSum)?wheelSum+delta:delta;
+   if(Math.abs(wheelSum)>=Math.min(36,step*.10)){
+    wheelUsed=true;selectProject(Math.round(target)+Math.sign(wheelSum));
+   }
+  }
+  baseInput((dx,dy)=>{
+   if(dragAnchor==null){dragAnchor=Math.round(target);dragTotal=0}
+   dragTotal-=dy;const d=-dy/step;velocity=lerp(velocity,d,.35);
+   target=dragAnchor+clamp(dragTotal/step,-.96,.96);
+  },()=>{
+   if(dragAnchor!=null){
+    const moved=Math.abs(dragTotal)>=Math.min(64,step*.17);
+    const flick=Math.abs(dragTotal)>12&&Math.abs(velocity)>.06;
+    selectProject(dragAnchor+((moved||flick)?Math.sign(dragTotal):0));
+   }
+   dragAnchor=null;dragTotal=0;velocity=0;
+  },k=>selectProject(Math.round(target)+direction(k)),snapWheel);
+  // A tiny unobtrusive project index gives the four positions a visible
+  // affordance and permits direct jumps without scroll gestures.
+  const nav=document.createElement('nav');nav.id='reel-dots';nav.setAttribute('aria-label','Select a project');
+  reelProjects.forEach((project,p)=>{
+   const button=document.createElement('button');button.type='button';button.setAttribute('aria-label',project.name);
+   button.title=project.name;button.setAttribute('aria-current',p===startOption?'true':'false');
+   button.addEventListener('click',()=>{
+    const n=reelProjects.length,current=Math.round(target);let delta=mod(p-mod(current,n)+n/2,n)-n/2;
+    if(delta===-n/2)delta=n/2;selectProject(current+delta)
+   });
+   nav.append(button);reelDots.push(button);
+  });document.body.append(nav);
+ }else{
+  baseInput((dx,dy)=>{const d=-dy/step;target+=d;velocity=lerp(velocity,d,.35);snapAt=0},
+   ()=>{target=Math.round(target+clamp(velocity*3,-.75,.75));velocity=0;snapAt=0},
+   k=>{target=Math.round(target)+direction(k);snapAt=0},
+   (dx,dy)=>scrollBy((Math.abs(dy)>=Math.abs(dx)?dy:dx)/step*.72));
+  let clickBlock=0;
+  stage.addEventListener('click',e=>{if(dragged||performance.now()<clickBlock)return;const y=e.clientY-H/2;if(Math.abs(y)>mainW*(mobile?1.14:1.27)*9/32+20){target=Math.round(target)+Math.sign(y);snapAt=0;clickBlock=performance.now()+120}});
+ }
  const ease=v=>v*v*(3-2*v);
  function render(dt,now){
   if(snapAt&&now>snapAt){target=Math.round(target);snapAt=0}
-  position=lerp(position,target,reduced?1:1-Math.pow(.79,dt/16.67));
+  position=lerp(position,target,reduced?1:1-Math.pow(snapNav?(down?.50:.83):.79,dt/16.67));
   const lookEase=reduced?1:1-Math.pow(.88,dt/16.67);
   lookX=lerp(lookX,pointerX,lookEase);lookY=lerp(lookY,pointerY,lookEase);
   const nearest=Math.round(position);
+  if(snapNav)reelDots.forEach((button,p)=>button.setAttribute('aria-current',p===mod(Math.round(target),reelProjects.length)?'true':'false'));
   for(const [i,s] of slots){if(Math.abs(i-nearest)>2){playback(s.cover,false);s.details.forEach(({a})=>playback(a,false));s.el.remove();slots.delete(i)}}
   for(let i=nearest-2;i<=nearest+2;i++){
    const s=slots.get(i)||create(i),d=i-position,a=Math.abs(d);
    const focus=ease(clamp(1-a/.78,0,1)),magnify=lerp(.75,1,Math.exp(-a*a*2.8));
    const y=Math.sign(d)*step*(a<1?a:1+(a-1)*.73);
    const tilt=reduced?0:-Math.sign(d)*Math.min(a,1.7)*12;
-   const gaze=reduced||mobile?0:lerp(.55,1,focus),rx=tilt-lookY*10*gaze,ry=lookX*12*gaze;
+   const gaze=reduced||mobile?0:(snapNav?lerp(.22,1,focus):lerp(.55,1,focus)),rx=tilt-lookY*10*gaze,ry=lookX*12*gaze;
    s.el.style.transform='translate3d(calc(-50% + '+(lookX*9*gaze)+'px),calc(-50% + '+(y+lookY*6*gaze)+'px),0) perspective(1050px) rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+magnify+')';
    s.el.style.opacity=String(lerp(.65,1,focus));s.el.style.zIndex=String(100-Math.round(a*20));s.el.setAttribute('aria-hidden',i===nearest?'false':'true');
    // Emphasise the selected cover without scaling up its surrounding cards.
    const heroScale=1+(mobile?.14:.27)*focus;
    s.cover.style.transform='translateZ(0) scale('+heroScale+')';
+   if(snapNav){const clickable=i!==nearest&&Math.abs(i-nearest)===1;s.cover.style.pointerEvents=clickable?'auto':'none';s.cover.style.cursor=clickable?'pointer':'inherit'}
    playback(s.cover,focus>.62&&!document.hidden);
-   if(focus>.60){
+   if(snapNav?(Math.abs(i-target)<.001&&a<.12):focus>.60){
     if(s.activeSince==null){s.activeSince=now;s.exitSince=null}
    }else if(s.activeSince!=null){
     s.activeSince=null;s.exitSince=now;
